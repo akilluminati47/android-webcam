@@ -15,7 +15,7 @@ html { background: var(--bg); }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 20px/1.5 "Case", Consolas, monospace; }
 main { max-width: 760px; margin: 0 auto; padding: 56px 16px 72px; }
 header { text-align: center; }
-header img { width: 128px; height: 128px; image-rendering: pixelated; }
+header img { width: 128px; height: 128px; }
 h1 { font: 48px/1.1 "Pixel", Consolas, monospace; margin: 24px 0 12px; letter-spacing: 1px; }
 h2 { font: 32px/1.1 "Pixel", Consolas, monospace; margin: 64px 0 20px; color: var(--green); }
 .tag { color: var(--dim); margin: 0 auto 36px; max-width: 26em; }
@@ -29,6 +29,7 @@ a.btn.alt:hover, a.btn.alt:focus-visible { background: var(--ink); color: #000; 
 .blurbs b { display: block; font: 24px/1.1 "Pixel", Consolas, monospace; color: var(--cyan); margin-bottom: 8px; }
 .blurbs span { color: var(--dim); }
 ol { padding-left: 1.4em; margin: 0; }
+.note { color: var(--dim); font-size: 16px; }
 li { margin: 10px 0; }
 code { font: 16px/1.5 Consolas, monospace; color: var(--green); background: #111; padding: 2px 6px; overflow-wrap: anywhere; }
 pre { background: #111; padding: 14px; overflow-x: auto; margin: 12px 0; }
@@ -45,8 +46,8 @@ footer { margin-top: 72px; color: var(--dim); text-align: center; font-size: 16p
     <h1>ANDROID WEBCAM</h1>
     <p class="tag">Free software that keeps spare phones out of the heap.</p>
     <div class="buttons">
-      <a class="btn" href="https://github.com/akilluminati47/android-webcam/archive/refs/heads/main.zip">DOWNLOAD</a>
-      <a class="btn alt" href="https://github.com/akilluminati47/android-webcam/raw/main/prebuilt/android-webcam.apk">PHONE APP</a>
+      <a class="btn" href="https://github.com/akilluminati47/android-webcam/releases/latest/download/Android-Webcam-windows.zip">DOWNLOAD FOR WINDOWS</a>
+      <a class="btn alt" href="https://github.com/akilluminati47/android-webcam/releases/latest/download/android-webcam.apk">PHONE APP</a>
       <a class="btn alt" href="https://github.com/akilluminati47/android-webcam">SOURCE</a>
     </div>
   </header>
@@ -63,15 +64,13 @@ footer { margin-top: 72px; color: var(--dim); text-align: center; font-size: 16p
 
   <h2>SET UP</h2>
   <ol>
-    <li>Install <a href="https://www.python.org/downloads/">Python</a> and <a href="https://developer.android.com/tools/releases/platform-tools">adb</a>.</li>
-    <li>Download, unzip, then run:
-      <pre><code>pip install opencv-python pillow pyvirtualcam av pystray
-python android_webcam.py</code></pre></li>
+    <li>Download. Unzip. Open <b>Android Webcam.exe</b>.<br><span class="note">Windows warns? More info &gt; Run anyway.</span></li>
     <li>Phone: turn on USB debugging. Plug in. Tap Allow.</li>
     <li>MENU &gt; INSTALL PHONE APP</li>
     <li>MENU &gt; INSTALL CAMERA</li>
     <li>In OBS, pick the camera <b>Android Webcam</b>.</li>
   </ol>
+  <p class="note">Rather run from source? See <a href="https://github.com/akilluminati47/android-webcam#run-from-source">the README</a>.</p>
 
   <h2>CONTROLS</h2>
   <div class="blurbs">
@@ -81,7 +80,9 @@ python android_webcam.py</code></pre></li>
   </div>
 
   <footer>
-    MIT license. Made by <a href="https://github.com/akilluminati47">akilluminati47</a>.
+    MIT license. Made by <a href="https://github.com/akilluminati47">akilluminati47</a>.<br>
+    Android is a trademark of Google LLC. The Android robot is reproduced or modified from work created and
+    shared by Google, used under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
   </footer>
 </main>
 </body>

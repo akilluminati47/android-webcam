@@ -1,57 +1,87 @@
-"""Draws android-webcam.ico (the Android Webcam icon): two pixel-art cameras stacked diagonally, one behind the other.
-Blue (the repo link's blue) at the back, green (the indicator light's green) in front.
-Drawn on a 32px grid and scaled by whole pixels, so it stays crisp.
+"""Renders the Android Webcam icon from icon.svg (the master) with headless Edge or Chrome:
 
-    python make_icon.py                  -> android-webcam.ico (16, 32, 48, 256)
-    python make_icon.py --preview x.png  -> also a 256px preview
+    android-webcam.ico   16-256 px (PC app, taskbar, tray; the phone build makes its icons from it)
+    icon.png             256 px (README)
+    docs/icon.png        256 px (project page)
+
+    python make_icon.py
 """
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
+import time
+from urllib.parse import quote
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
-SIZE = 32
-OUTLINE = (10, 12, 18, 255)
-WHITE = (245, 250, 255, 255)
-BLUE = ((14, 62, 128, 255), (68, 170, 255, 255), (170, 215, 255, 255))      # #44aaff
-GREEN = ((24, 92, 36, 255), (127, 255, 127, 255), (205, 255, 205, 255))     # #7fff7f
-
-
-def camera(d, x0, y0, w, h, colours):
-    dark, mid, light = colours
-    # viewfinder bump first, so the body's outline closes over its foot
-    d.rectangle([x0 + 3, y0 - 3, x0 + 8, y0], fill=dark, outline=OUTLINE)
-    d.rectangle([x0, y0, x0 + w - 1, y0 + h - 1], fill=mid, outline=OUTLINE)
-    d.line([(x0 + 1, y0 + 1), (x0 + w - 2, y0 + 1)], fill=light)          # top light
-    d.line([(x0 + 1, y0 + h - 2), (x0 + w - 2, y0 + h - 2)], fill=dark)   # bottom shade
-    d.rectangle([x0 + w - 4, y0 + 3, x0 + w - 3, y0 + 4], fill=light)     # status light
-    cx, cy, r = x0 + w // 2 + 1, y0 + h // 2, 4
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=dark, outline=OUTLINE)
-    d.ellipse([cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2], fill=light)
-    d.point((cx - 1, cy - 1), fill=WHITE)
+HERE = os.path.dirname(os.path.abspath(__file__))
+SVG = os.path.join(HERE, "icon.svg")
+ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
+RENDER = 2048           # px across; everything is scaled down from this
+MARGIN = 0.04           # empty border, as a fraction of the side
 
 
-def draw():
-    img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    camera(d, 12, 6, 18, 13, BLUE)      # behind, up and to the right
-    camera(d, 2, 15, 18, 13, GREEN)     # in front, down and to the left
-    return img
+def browser():
+    for p in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+              r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+              r"C:\Program Files\Google\Chrome\Application\chrome.exe"):
+        if os.path.exists(p):
+            return p
+    for name in ("msedge", "chrome", "chromium", "google-chrome"):
+        if shutil.which(name):
+            return shutil.which(name)
+    sys.exit("make_icon: needs Edge or Chrome to render icon.svg")
+
+
+def render():
+    """icon.svg -> square RGBA image, cropped to the drawing with a small margin."""
+    tmp = tempfile.mkdtemp(prefix="awicon-")
+    try:
+        page = os.path.join(tmp, "render.html")
+        png = os.path.join(tmp, "render.png")
+        url = "file:///" + quote(SVG.replace("\\", "/"), safe="/:")
+        with open(page, "w") as f:
+            f.write("<!doctype html><style>html,body{margin:0;background:transparent}"
+                    f"img{{display:block;width:{RENDER}px;height:{RENDER}px;object-fit:contain}}</style>"
+                    f'<img src="{url}">')
+        subprocess.run([browser(), "--headless=new", "--disable-gpu", "--no-first-run",
+                        f"--user-data-dir={os.path.join(tmp, 'profile')}", "--hide-scrollbars",
+                        "--force-device-scale-factor=1", "--default-background-color=00000000",
+                        f"--window-size={RENDER},{RENDER}", "--allow-file-access-from-files",
+                        f"--screenshot={png}", "file:///" + page.replace("\\", "/")],
+                       capture_output=True, timeout=120)
+        # the launcher returns before its renderer has written the file: wait for it to settle
+        size, deadline = -1, time.time() + 60
+        while time.time() < deadline:
+            now = os.path.getsize(png) if os.path.exists(png) else -1
+            if now > 0 and now == size:
+                break
+            size = now
+            time.sleep(0.5)
+        else:
+            sys.exit("make_icon: the browser did not write the render")
+        im = Image.open(png).convert("RGBA")
+        im.load()
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    im = im.crop(im.getchannel("A").getbbox())
+    w, h = im.size
+    side = int(max(w, h) / (1 - 2 * MARGIN))
+    square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    square.alpha_composite(im, ((side - w) // 2, (side - h) // 2))
+    return square
 
 
 def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    img = draw()
-    big = img.resize((256, 256), Image.NEAREST)
-    path = os.path.join(here, "android-webcam.ico")
-    big.save(path, format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (256, 256)])
-    print("saved", path)
-    if "--preview" in sys.argv:
-        out = sys.argv[sys.argv.index("--preview") + 1]
-        bg = Image.new("RGBA", big.size, (40, 40, 40, 255))
-        bg.alpha_composite(big)
-        bg.save(out)
-        print("preview", out)
+    big = render()
+    sizes = [big.resize((s, s), Image.LANCZOS) for s in ICO_SIZES]
+    ico = os.path.join(HERE, "android-webcam.ico")
+    sizes[-1].save(ico, format="ICO", sizes=[(s, s) for s in ICO_SIZES], append_images=sizes[:-1])
+    for path in (os.path.join(HERE, "icon.png"), os.path.join(HERE, "docs", "icon.png")):
+        sizes[-1].save(path, optimize=True)
+    print("saved", ico, "icon.png", "docs/icon.png")
 
 
 if __name__ == "__main__":

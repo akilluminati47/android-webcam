@@ -67,15 +67,14 @@ def run(cmd, env=None):
 
 
 def make_icons(res):
-    """Launcher icons from android-webcam.ico. It is 32px pixel art scaled 8x, so whole-pixel
-    nearest-neighbour steps keep it crisp."""
+    """Launcher icons from android-webcam.ico's 256 px image (make_icon.py renders it from icon.svg)."""
     from PIL import Image
     ico = Image.open(os.path.join(ROOT, "android-webcam.ico"))
     ico.size = (256, 256)
     big = ico.convert("RGBA")
     for folder, px in (("mipmap-mdpi", 48), ("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)):
         os.makedirs(os.path.join(res, folder), exist_ok=True)
-        big.resize((px, px), Image.NEAREST).save(os.path.join(res, folder, "ic_launcher.png"))
+        big.resize((px, px), Image.LANCZOS).save(os.path.join(res, folder, "ic_launcher.png"))
 
 
 def keystore(jdk):

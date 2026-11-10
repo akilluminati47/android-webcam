@@ -1291,7 +1291,8 @@ class AndroidWebcamApp(tk.Tk):
             return
         self._connecting = True
         self._abort_connect = False
-        self.set_status("connecting to the phone...")
+        need_adb = phonelink.find_adb() is None
+        self.set_status("getting adb from Google (first run only)..." if need_adb else "connecting to the phone...")
         w, h = self._size
         want = (self._phone_cam(), w, h, self.fps)
         link = phonelink.PhoneLink()
@@ -1320,7 +1321,12 @@ class AndroidWebcamApp(tk.Tk):
             self._push_view()
             link.send_options(self.phone_light.get())
 
-        self._bg(lambda: link.connect(want), done)
+        def work():
+            if need_adb:
+                phonelink.fetch_adb()
+            link.connect(want)
+
+        self._bg(work, done)
 
     def _begin(self, cap, phone):
         self.cap = cap
@@ -1341,12 +1347,13 @@ class AndroidWebcamApp(tk.Tk):
         if phonelink is None:
             self.set_status("phone link needs: pip install av")
             return
-        self.set_status("installing the phone app...")
+        need_adb = phonelink.find_adb() is None
+        self.set_status("getting adb, then installing the phone app..." if need_adb else "installing the phone app...")
 
         def done(_, err):
             self.set_status(f"install: {err}" if err is not None else "phone app installed - pick PHONE under CAM")
 
-        self._bg(phonelink.install, done)
+        self._bg(lambda: (phonelink.fetch_adb() if need_adb else None, phonelink.install())[1], done)
 
     def stop(self):
         if self._connecting:

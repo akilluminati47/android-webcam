@@ -16,7 +16,11 @@
   <img alt="Up to 120 fps" src="https://img.shields.io/badge/up%20to-120%20fps-ff7f7f?style=flat-square">
 </p>
 
-<p align="center"><a href="https://akilluminati47.github.io/android-webcam/">akilluminati47.github.io/android-webcam</a></p>
+<p align="center">
+  <a href="https://github.com/akilluminati47/android-webcam/releases/latest/download/Android-Webcam-windows.zip"><b>Download for Windows</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/akilluminati47/android-webcam/releases/latest/download/android-webcam.apk">Phone app</a> &nbsp;·&nbsp;
+  <a href="https://akilluminati47.github.io/android-webcam/">Website</a>
+</p>
 
 ---
 
@@ -29,22 +33,14 @@
 
 ## Get it
 
-Needs Windows, Python 3.10+ and [adb](https://developer.android.com/tools/releases/platform-tools).
+1. **[Download for Windows](https://github.com/akilluminati47/android-webcam/releases/latest/download/Android-Webcam-windows.zip)**, unzip, open **Android Webcam.exe**.
+   Windows may warn ("protected your PC"): **More info > Run anyway**. The app isn't code-signed.
+2. Phone: turn on **USB debugging** (Settings > About phone > Software information, tap **Build number** 7 times, then Developer options). Plug in, tap **Allow**.
+3. **MENU > INSTALL PHONE APP**, then **MENU > INSTALL CAMERA** (no admin needed).
 
-```
-git clone https://github.com/akilluminati47/android-webcam
-cd android-webcam
-pip install opencv-python pillow pyvirtualcam av pystray
-python android_webcam.py
-```
+The first run downloads adb from Google (7 MB). After that it starts the phone app and streams by itself.
 
-Once:
-
-1. Phone: turn on **USB debugging** (Settings > About phone > Software information, tap **Build number** 7 times, then Developer options). Plug in, tap **Allow**.
-2. **MENU > INSTALL PHONE APP**
-3. **MENU > INSTALL CAMERA** (no admin needed)
-
-After that it starts the phone app and streams by itself.
+Windows 10/11, 64-bit. Phone: Android 10 or newer.
 
 ## OBS
 
@@ -95,6 +91,17 @@ Other phones show their own modes. **60 and 120 need good light**; in a dim room
 
 MENU > SETTINGS: start with Windows, close to tray, start phone app on launch, phone light on while shaded.
 
+## Run from source
+
+Python 3.10+:
+
+```
+git clone https://github.com/akilluminati47/android-webcam
+cd android-webcam
+pip install opencv-python pillow pyvirtualcam av pystray
+python android_webcam.py
+```
+
 ## Build it yourself
 
 Ready-made files are in [`prebuilt/`](prebuilt). To build your own:
@@ -102,9 +109,10 @@ Ready-made files are in [`prebuilt/`](prebuilt). To build your own:
 ```
 python android/build.py --install
 python camera/build.py --install
+python build_windows.py
 ```
 
-Phone app: Android SDK + JDK, no Gradle. Camera: Visual Studio Build Tools with C++. `python camera/build.py --uninstall` removes the camera.
+Phone app: Android SDK + JDK, no Gradle. Camera: Visual Studio Build Tools with C++. Windows download: PyInstaller. `python camera/build.py --uninstall` removes the camera. `python make_icon.py` renders the icons from `icon.svg`.
 
 ## Credits
 
@@ -113,5 +121,8 @@ Code: MIT, see [LICENSE](LICENSE).
 - [Fusion Pixel Font](https://github.com/akilluminati47/fusion-pixel-font) (fork of TakWolf's), OFL-1.1.
 - [RIPPS2 Sleek Case](https://github.com/akilluminati47/RIPPS2-fonts), OFL-1.1.
 - [softcam](https://github.com/tshino/softcam) by tshino, MIT: the base of `camera/src`.
+- The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/).
+
+Android is a trademark of Google LLC. Not made by or affiliated with Google.
 
 Made by [akilluminati47](https://github.com/akilluminati47).

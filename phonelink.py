@@ -32,6 +32,9 @@ APK = os.path.join(HERE, "android", "build", "android-webcam.apk")
 if not os.path.exists(APK):     # not built here: use the copy shipped in the repo
     APK = os.path.join(HERE, "prebuilt", "android-webcam.apk")
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0     # no console flash under pythonw
+# adb fetched on first use (Google's licence does not allow shipping it): next to the camera
+TOOLS_DIR = os.path.join(os.environ.get("LOCALAPPDATA") or HERE, "AndroidWebcam")
+PLATFORM_TOOLS_URL = "https://dl.google.com/android/repository/platform-tools-latest-windows.zip"
 
 
 class PhoneError(Exception):
@@ -45,7 +48,7 @@ def find_adb():
     exe = "adb.exe" if os.name == "nt" else "adb"
     roots = [os.environ.get("ANDROID_HOME"), os.environ.get("ANDROID_SDK_ROOT"),
              os.path.join(os.environ.get("LOCALAPPDATA", ""), "Android", "Sdk"),
-             os.path.expanduser("~/Android/Sdk"), os.path.expanduser("~/Library/Android/sdk"), HERE]
+             os.path.expanduser("~/Android/Sdk"), os.path.expanduser("~/Library/Android/sdk"), TOOLS_DIR, HERE]
     for root in roots:
         if root:
             path = os.path.join(root, "platform-tools", exe)
@@ -54,10 +57,42 @@ def find_adb():
     return None
 
 
+def fetch_adb(dest=TOOLS_DIR):
+    """Download Google's platform-tools (adb) into dest/platform-tools, once. Returns adb's path."""
+    import urllib.request
+    import zipfile
+    os.makedirs(dest, exist_ok=True)
+    part = os.path.join(dest, "platform-tools.zip.part")
+    req = urllib.request.Request(PLATFORM_TOOLS_URL, headers={"User-Agent": "AndroidWebcam"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as f:
+            shutil.copyfileobj(r, f, 1 << 16)
+        root = os.path.realpath(dest)
+        with zipfile.ZipFile(part) as z:
+            for name in z.namelist():
+                target = os.path.realpath(os.path.join(dest, name))
+                if not name.startswith("platform-tools/") or not target.startswith(root + os.sep):
+                    raise PhoneError("unexpected file in the platform-tools download")
+            z.extractall(dest)
+    except PhoneError:
+        raise
+    except Exception as e:
+        raise PhoneError(f"could not download adb: {e}")
+    finally:
+        try:
+            os.remove(part)
+        except OSError:
+            pass
+    path = os.path.join(dest, "platform-tools", "adb.exe" if os.name == "nt" else "adb")
+    if not os.path.exists(path):
+        raise PhoneError("adb download had no adb in it")
+    return path
+
+
 def adb(args, serial=None, timeout=15):
     exe = find_adb()
     if not exe:
-        raise PhoneError("adb not found - install Android platform-tools")
+        raise PhoneError("adb not found - restart Android Webcam to download it")
     cmd = [exe] + (["-s", serial] if serial else []) + list(args)
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, creationflags=NO_WINDOW)
@@ -150,6 +185,12 @@ class PhoneLink:
         self.serial = pick_device()
         if not installed(self.serial):
             raise PhoneError("phone app not installed - MENU > INSTALL PHONE APP")
+        # forwards left by an earlier run that was killed rather than closed
+        _, listed = adb(["forward", "--list"], self.serial)
+        for line in listed.splitlines():
+            parts = line.split()
+            if len(parts) == 3 and parts[0] == self.serial and parts[2] == f"tcp:{PHONE_PORT}":
+                adb(["forward", "--remove", parts[1]], self.serial)
         rc, out = adb(["forward", "tcp:0", f"tcp:{PHONE_PORT}"], self.serial)
         if rc != 0:
             raise PhoneError("adb forward failed: " + out)
