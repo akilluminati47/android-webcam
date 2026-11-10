@@ -1,4 +1,4 @@
-package io.github.akilluminati47.camcam;
+package io.github.akilluminati47.androidwebcam;
 
 import android.content.Context;
 import android.graphics.SurfaceTexture;

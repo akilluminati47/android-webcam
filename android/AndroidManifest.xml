@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android Webcam phone app: streams the phone camera to Android Webcam on the PC over USB. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.github.akilluminati47.camcam">
+    package="io.github.akilluminati47.androidwebcam">
 
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- sockets need it, even loopback-only ones (the PC connects through adb forward) -->

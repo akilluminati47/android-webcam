@@ -1,8 +1,8 @@
-"""Draws camcam.ico (the Android Webcam icon): two pixel-art cameras stacked diagonally, one behind the other.
+"""Draws android-webcam.ico (the Android Webcam icon): two pixel-art cameras stacked diagonally, one behind the other.
 Blue (the repo link's blue) at the back, green (the indicator light's green) in front.
 Drawn on a 32px grid and scaled by whole pixels, so it stays crisp.
 
-    python make_icon.py                  -> camcam.ico (16, 32, 48, 256)
+    python make_icon.py                  -> android-webcam.ico (16, 32, 48, 256)
     python make_icon.py --preview x.png  -> also a 256px preview
 """
 import os
@@ -43,7 +43,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     img = draw()
     big = img.resize((256, 256), Image.NEAREST)
-    path = os.path.join(here, "camcam.ico")
+    path = os.path.join(here, "android-webcam.ico")
     big.save(path, format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (256, 256)])
     print("saved", path)
     if "--preview" in sys.argv:

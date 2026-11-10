@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Android Webcam</title>
+<meta name="description" content="Free software that keeps spare phones out of the heap. Your Android phone as a webcam on Windows, over USB.">
+<link rel="icon" href="icon.png">
+<style>
+@font-face { font-family: "Pixel"; src: url("pixel.ttf"); font-display: swap; }
+@font-face { font-family: "Case"; src: url("case.ttf"); font-display: swap; }
+:root { --bg: #000; --ink: #e8e8e8; --dim: #8a8a8a; --line: #2a2a2a; --green: #7fff7f; --cyan: #7fffff; --red: #ff7f7f; }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 20px/1.5 "Case", Consolas, monospace; }
+main { max-width: 760px; margin: 0 auto; padding: 56px 16px 72px; }
+header { text-align: center; }
+header img { width: 128px; height: 128px; image-rendering: pixelated; }
+h1 { font: 48px/1.1 "Pixel", Consolas, monospace; margin: 24px 0 12px; letter-spacing: 1px; }
+h2 { font: 32px/1.1 "Pixel", Consolas, monospace; margin: 64px 0 20px; color: var(--green); }
+.tag { color: var(--dim); margin: 0 auto 36px; max-width: 26em; }
+.buttons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+a.btn { display: block; padding: 14px 22px; border: 2px solid var(--green); color: var(--green); text-decoration: none; font: 24px/1 "Pixel", Consolas, monospace; }
+a.btn:hover, a.btn:focus-visible { background: var(--green); color: #000; outline: none; }
+a.btn.alt { border-color: var(--line); color: var(--ink); }
+a.btn.alt:hover, a.btn.alt:focus-visible { background: var(--ink); color: #000; }
+.blurbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.blurbs div { border: 1px solid var(--line); padding: 18px; }
+.blurbs b { display: block; font: 24px/1.1 "Pixel", Consolas, monospace; color: var(--cyan); margin-bottom: 8px; }
+.blurbs span { color: var(--dim); }
+ol { padding-left: 1.4em; margin: 0; }
+li { margin: 10px 0; }
+code { font: 16px/1.5 Consolas, monospace; color: var(--green); background: #111; padding: 2px 6px; overflow-wrap: anywhere; }
+pre { background: #111; padding: 14px; overflow-x: auto; margin: 12px 0; }
+pre code { padding: 0; background: none; }
+a { color: var(--cyan); }
+footer { margin-top: 72px; color: var(--dim); text-align: center; font-size: 16px; }
+@media (max-width: 520px) { h1 { font-size: 32px; } h2 { font-size: 24px; } body { font-size: 18px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="">
+    <h1>ANDROID WEBCAM</h1>
+    <p class="tag">Free software that keeps spare phones out of the heap.</p>
+    <div class="buttons">
+      <a class="btn" href="https://github.com/akilluminati47/android-webcam/archive/refs/heads/main.zip">DOWNLOAD</a>
+      <a class="btn alt" href="https://github.com/akilluminati47/android-webcam/raw/main/prebuilt/android-webcam.apk">PHONE APP</a>
+      <a class="btn alt" href="https://github.com/akilluminati47/android-webcam">SOURCE</a>
+    </div>
+  </header>
+
+  <h2>WHAT IT IS</h2>
+  <div class="blurbs">
+    <div><b>PHONE = WEBCAM</b><span>Android phone, Windows PC, one USB cable.</span></div>
+    <div><b>UP TO 120 FPS</b><span>No root. Needs good light.</span></div>
+    <div><b>RAW PICTURE</b><span>No filters. No effects.</span></div>
+    <div><b>WORKS IN OBS</b><span>Discord, Zoom and browsers too.</span></div>
+    <div><b>SHADE</b><span>Double-tap. Screen goes black, stream keeps going.</span></div>
+    <div><b>PRIVATE</b><span>Cable only. No accounts. No telemetry.</span></div>
+  </div>
+
+  <h2>SET UP</h2>
+  <ol>
+    <li>Install <a href="https://www.python.org/downloads/">Python</a> and <a href="https://developer.android.com/tools/releases/platform-tools">adb</a>.</li>
+    <li>Download, unzip, then run:
+      <pre><code>pip install opencv-python pillow pyvirtualcam av pystray
+python android_webcam.py</code></pre></li>
+    <li>Phone: turn on USB debugging. Plug in. Tap Allow.</li>
+    <li>MENU &gt; INSTALL PHONE APP</li>
+    <li>MENU &gt; INSTALL CAMERA</li>
+    <li>In OBS, pick the camera <b>Android Webcam</b>.</li>
+  </ol>
+
+  <h2>CONTROLS</h2>
+  <div class="blurbs">
+    <div><b>ZOOM</b><span>Wheel, arrow keys, or pinch the phone.</span></div>
+    <div><b>PAN</b><span>Drag when zoomed.</span></div>
+    <div><b>RESET</b><span>Double-click. On the phone, hold.</span></div>
+  </div>
+
+  <footer>
+    MIT license. Made by <a href="https://github.com/akilluminati47">akilluminati47</a>.
+  </footer>
+</main>
+</body>
+</html>

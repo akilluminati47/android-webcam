@@ -12,11 +12,11 @@ import shutil
 import winreg
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BUILT = os.path.join(HERE, "camera", "build", "camcam-camera.dll")
+BUILT = os.path.join(HERE, "camera", "build", "android-webcam-camera.dll")
 if not os.path.exists(BUILT):   # not built here: use the copy shipped in the repo
     BUILT = os.path.join(HERE, "prebuilt", "android-webcam-camera.dll")
-INSTALL_DIR = os.path.join(os.environ.get("LOCALAPPDATA", HERE), "CamCam")
-INSTALLED = os.path.join(INSTALL_DIR, "camcam-camera.dll")
+INSTALL_DIR = os.path.join(os.environ.get("LOCALAPPDATA", HERE), "AndroidWebcam")
+INSTALLED = os.path.join(INSTALL_DIR, "android-webcam-camera.dll")
 CLSID = "{8C9D5F64-44C6-4B6B-A72D-6924BD48A8DA}"
 WIDTH, HEIGHT, FPS = 1920, 1080, 60
 
@@ -55,7 +55,7 @@ def install(dll=BUILT):
             continue
     if target is None:
         raise CameraError("the Android Webcam camera files are all in use - close OBS and try again")
-    hr = ctypes.WinDLL(target).CamCamRegisterUser()
+    hr = ctypes.WinDLL(target).AndroidWebcamRegisterUser()
     if hr < 0:
         raise CameraError(f"registering the camera failed (0x{hr & 0xFFFFFFFF:08X})")
     for old in os.listdir(INSTALL_DIR):     # tidy older copies nothing has open any more
@@ -70,7 +70,7 @@ def install(dll=BUILT):
 
 def remember_format(width, height, fps):
     """The camera opens at this size/rate while Android Webcam is not sending (read by the DLL)."""
-    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\CamCam\Camera") as k:
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\AndroidWebcam\Camera") as k:
         winreg.SetValueEx(k, "Width", 0, winreg.REG_DWORD, int(width))
         winreg.SetValueEx(k, "Height", 0, winreg.REG_DWORD, int(height))
         winreg.SetValueEx(k, "Fps", 0, winreg.REG_DWORD, int(round(fps)))
@@ -79,7 +79,7 @@ def remember_format(width, height, fps):
 def uninstall():
     path = registered_path() or INSTALLED
     if os.path.exists(path):
-        hr = ctypes.WinDLL(path).CamCamUnregisterUser()
+        hr = ctypes.WinDLL(path).AndroidWebcamUnregisterUser()
         if hr < 0:
             raise CameraError(f"unregistering the camera failed (0x{hr & 0xFFFFFFFF:08X})")
     if os.path.isdir(INSTALL_DIR):
@@ -89,7 +89,7 @@ def uninstall():
             except OSError:
                 pass    # still loaded somewhere; it is unregistered, so nothing uses it again
     try:
-        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\CamCam\Camera")
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\AndroidWebcam\Camera")
     except OSError:
         pass
 

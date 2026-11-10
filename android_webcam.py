@@ -176,7 +176,7 @@ class AndroidWebcamApp(tk.Tk):
         super().__init__()
         self.title("Android Webcam")
         try:
-            self.iconbitmap(os.path.join(RES, "camcam.ico"))
+            self.iconbitmap(os.path.join(RES, "android-webcam.ico"))
         except Exception:
             pass
         self.geometry("960x600")
@@ -191,7 +191,7 @@ class AndroidWebcamApp(tk.Tk):
         self.running = False
         self.frame = None
         self.lock = threading.Lock()
-        self.out = None             # ("camcam" | "obs", sender): the camera other apps see
+        self.out = None             # ("androidwebcam" | "obs", sender): the camera other apps see
         self.out_status = ""
         self._out_mode = None       # (w, h, fps) the sender was opened with
         self._out_reopen = False
@@ -216,6 +216,9 @@ class AndroidWebcamApp(tk.Tk):
         self._tray = None           # pystray icon while hidden in the tray
         self._tray_cmd = None
         self._name_popup = None
+        self._panel = None          # the open list/slider box above a chip
+        self._zoom_var = None
+        self._zoom_job = None
         self._about_shown = None
 
         # cam_index: an int is a Windows camera (0-9); "phone:<id>" is the Android Webcam phone app
@@ -288,7 +291,7 @@ class AndroidWebcamApp(tk.Tk):
         actions = {
             "run": lambda e: self.toggle_run(),
             "cam": self._menu_cam, "aspect": self._menu_aspect, "res": self._menu_res, "fps": self._menu_fps,
-            "zoom": lambda e: self.reset_view(),
+            "zoom": self._menu_zoom,
             "profile": self._menu_profile,
             "mirror": lambda e: self.toggle_mirror(),
             "menu": lambda e: self.toggle_drawer(),
@@ -299,6 +302,7 @@ class AndroidWebcamApp(tk.Tk):
             c.tag_bind(name, "<Enter>", lambda e, n=name: self._set_hover(n))
             c.tag_bind(name, "<Leave>", lambda e: self._set_hover(None))
         c.tag_bind("profile", "<Button-3>", self._profile_actions)
+        c.tag_bind("zoom", "<Button-3>", lambda e: self.reset_view())
 
         # overlay: crop minimap, only while zoomed in
         c.create_rectangle(0, 0, 1, 1, outline="#444", tags=("hud", "map", "map_out"))
@@ -309,7 +313,7 @@ class AndroidWebcamApp(tk.Tk):
         c.bind("<ButtonPress-1>", self._press)
         c.bind("<B1-Motion>", self._drag_move)
         c.bind("<ButtonRelease-1>", self._release)
-        c.bind("<Double-Button-1>", lambda e: None if self._on_chip() else self.reset_view())
+        c.bind("<Double-Button-1>", lambda e: None if self._on_chip(e) else self.reset_view())
         c.bind("<MouseWheel>", self._wheel)
 
         self._build_drawer()
@@ -405,6 +409,7 @@ class AndroidWebcamApp(tk.Tk):
 
     def _paint(self):
         """Refresh every overlay text/colour from state, then lay it out."""
+        self._show_zoom()
         c = self.canvas
         vals = {
             "run": ("STOP" if self.running else "START", RED if self.running else GREEN),
@@ -552,6 +557,8 @@ class AndroidWebcamApp(tk.Tk):
         m = tk.Menu(self, tearoff=0, bg="#141414", fg="#cccccc", activebackground="#2a2a4a",
                     activeforeground="#ffffff", font=(FONT_UI, 10), bd=0, relief="flat")
         build(m)
+        if getattr(event.widget, "master", None) is not self._panel:
+            self._close_panel()
         try:
             m.tk_popup(event.x_root, event.y_root)
         finally:
@@ -582,30 +589,144 @@ class AndroidWebcamApp(tk.Tk):
     def _menu_fps(self, e):
         self._popup(e, lambda m: self._items(m, self._fps_values(), self.fps, self.set_fps))
 
-    def _menu_profile(self, e):
-        def build(m):
-            self._items(m, sorted(self.profiles), self.profile, self._load_profile)
-            m.add_separator()
-            m.add_command(label="  right-click: save, rename, delete", state="disabled")
-        self._popup(e, build)
+    # ----- boxes above a chip (drawn in the window, so their rows take any click) -----
+    def _close_panel(self):
+        panel, self._panel = self._panel, None
+        self._zoom_var = None
+        if panel is not None:
+            panel.destroy()
 
-    def _profile_actions(self, e):
-        name = self.profile
+    def _open_panel(self, chip):
+        """An empty box above a chip, or None when that chip's box was open (the click closes it)."""
+        was = getattr(self._panel, "chip", None)
+        self._close_panel()
+        if was == chip:
+            return None
+        f = self._panel = tk.Frame(self, bg="#141414", highlightthickness=1,
+                                   highlightbackground="#333333", highlightcolor="#333333")
+        f.chip = chip
+        b = self.canvas.bbox(chip)
+        if chip in self.right_chips:
+            f.place(x=b[2], y=b[1] - 6, anchor="se")
+        else:
+            f.place(x=b[0], y=b[1] - 6, anchor="sw")
+        return f
+
+    def _menu_profile(self, e):
+        f = self._open_panel("profile")
+        if f is None:
+            return
+        for name in sorted(self.profiles):
+            row = tk.Label(f, text=("> " if name == self.profile else "  ") + name, font=(FONT_UI, 10),
+                           fg="#cccccc", bg="#141414", anchor="w", padx=8, pady=2, cursor="hand2")
+            row.pack(fill="x")
+            row.bind("<Enter>", lambda ev, r=row: r.configure(bg="#2a2a4a", fg="#ffffff"))
+            row.bind("<Leave>", lambda ev, r=row: r.configure(bg="#141414", fg="#cccccc"))
+            row.bind("<Button-1>", lambda ev, n=name: (self._close_panel(), self._load_profile(n)))
+            row.bind("<Button-3>", lambda ev, n=name: self._profile_actions(ev, n))
+        tk.Label(f, text="right-click a name: save, rename, delete", font=(FONT_UI, 9), fg="#6a6a6a",
+                 bg="#141414", anchor="w", padx=8, pady=4).pack(fill="x")
+
+    def _profile_actions(self, e, name=None):
+        """Right-click menu for a profile: the chip's own, or a name in the open list."""
+        name = self.profile if name is None else name
         b = self.canvas.bbox("profile")
         at = (b[2], b[1] - 6) if b else (e.x, e.y)
-
         saved = name in self.profiles
 
         def build(m):
-            m.add_command(label=f"  save into '{name}'", command=self._profile_save_here,
+            m.add_command(label=f"  save into '{name}'", command=lambda: self._profile_save_here(name),
                           state="normal" if saved else "disabled")
             m.add_command(label="  save as new...",
                           command=lambda: self._ask_name("save as", "", self._profile_save_as, at))
             m.add_command(label=f"  rename '{name}'...", state="normal" if saved else "disabled",
-                          command=lambda: self._ask_name("rename to", name, self._profile_rename, at))
-            m.add_command(label=f"  delete '{name}'", command=self._profile_delete,
+                          command=lambda: self._ask_name("rename to", name,
+                                                         lambda new: self._profile_rename(name, new), at))
+            m.add_command(label=f"  delete '{name}'", command=lambda: self._profile_delete(name),
                           state="normal" if saved and len(self.profiles) > 1 else "disabled")
         self._popup(e, build)
+        self._close_panel()
+
+    def _menu_zoom(self, e):
+        """Slider plus a typed value, for fine framing."""
+        f = self._open_panel("zoom")
+        if f is None:
+            return
+        row = tk.Frame(f, bg="#141414")
+        row.pack(padx=8, pady=(8, 4))
+        var = tk.StringVar(value=f"{self.zoom:.2f}")
+        # own slider on a canvas: it follows the pointer exactly and costs almost nothing to move
+        width, pad, mid = 240, 8, 11
+        bar = tk.Canvas(row, width=width, height=2 * mid, bg="#141414", highlightthickness=0, cursor="hand2")
+        bar.create_line(pad, mid, width - pad, mid, fill="#3a3a3a", width=2)
+        bar.create_line(pad, mid, pad, mid, fill=INK, width=2, tags="fill")
+        bar.create_rectangle(0, 0, 0, 0, fill=INK, outline="", tags="knob")
+        bar.pack(side="left")
+
+        def draw():
+            x = pad + (self.zoom - 1.0) / 3.0 * (width - 2 * pad)
+            bar.coords("fill", pad, mid, x, mid)
+            bar.coords("knob", x - 4, mid - 8, x + 4, mid + 8)
+
+        def drag(ev):
+            self.set_zoom(1.0 + 3.0 * (ev.x - pad) / (width - 2 * pad))
+
+        bar.bind("<Button-1>", drag)
+        bar.bind("<B1-Motion>", drag)
+        f.draw = draw
+        self._zoom_var = var
+        draw()
+        ent = tk.Entry(row, textvariable=var, font=(FONT_UI, 10), width=5, justify="right", bg="#1c1c1c",
+                       fg=INK, insertbackground=INK, relief="flat", bd=4)
+        ent.pack(side="left", padx=(8, 2))
+        tk.Label(row, text="x", font=(FONT_UI, 10), fg=DIM, bg="#141414").pack(side="left")
+
+        def typed(ev=None):
+            try:
+                self.set_zoom(float(var.get().lower().rstrip("x ").replace(",", ".")))
+            except ValueError:
+                pass
+            var.set(f"{self.zoom:.2f}")
+            ent.select_range(0, "end")
+            return "break"
+
+        ent.bind("<Return>", typed)
+        ent.bind("<Escape>", lambda ev: (self._close_panel(), self.focus_set()))
+        reset = tk.Label(row, text="RESET", font=(FONT_UI, 9), fg=DIM, bg="#141414", cursor="hand2", padx=8)
+        reset.pack(side="left")
+        reset.bind("<Button-1>", lambda ev: self.reset_view())
+        tk.Label(f, text="zoom: wheel, left/right keys, pinch phone\npan: drag when zoomed", font=(FONT_UI, 9), fg="#6a6a6a",
+                 bg="#141414", justify="left", anchor="w", padx=8).pack(fill="x", pady=(0, 6))
+
+    def set_zoom(self, z):
+        """Cheap on purpose, so dragging and key repeat stay smooth: the picture follows at
+        once (the capture thread reads self.zoom); the phone and the overlay catch up 30x a second."""
+        z = max(1.0, min(4.0, round(z, 2)))
+        if z == self.zoom:
+            return
+        self.zoom = z
+        self._clamp_pan()
+        self._show_zoom()
+        self.canvas.itemconfigure("zoom", text=f"{z:.2f}x")
+        if self._zoom_job is None:
+            self._zoom_job = self.after(33, self._zoom_settle)
+
+    def _zoom_settle(self):
+        self._zoom_job = None
+        self._push_view()
+        self._wake()
+        self._paint()
+
+    def nudge_zoom(self, step):
+        self.set_zoom(self.zoom + step)
+
+    def _show_zoom(self):
+        """Keep the open zoom box in step with the zoom (wheel, keys, phone pinch, profile)."""
+        panel = self._panel
+        if self._zoom_var is None or panel is None:
+            return
+        self._zoom_var.set(f"{self.zoom:.2f}")
+        panel.draw()
 
     def _ask_name(self, title, initial, done, at):
         """A small tooltip-style box above the profile chip: type, Enter to confirm, Esc to cancel."""
@@ -646,9 +767,12 @@ class AndroidWebcamApp(tk.Tk):
         self._save_settings()
         self.set_status(msg)
 
-    def _profile_save_here(self):
-        self.profiles[self.profile] = self._profile_data()
-        self._write_profiles(f"saved '{self.profile}'")
+    def _profile_save_here(self, name=None):
+        name = self.profile if name is None else name
+        self.profiles[name] = self._profile_data()
+        self.profile = name
+        self.profile_name.set(name)
+        self._write_profiles(f"saved '{name}'")
 
     def _profile_save_as(self, name):
         self.profiles[name] = self._profile_data()
@@ -656,24 +780,27 @@ class AndroidWebcamApp(tk.Tk):
         self.profile_name.set(name)
         self._write_profiles(f"saved '{name}'")
 
-    def _profile_rename(self, name):
-        old = self.profile
+    def _profile_rename(self, old, name):
         if name == old:
             return
         if name in self.profiles:
             self.set_status(f"'{name}' already exists")
             return
         self.profiles[name] = self.profiles.pop(old, self._profile_data())
-        self.profile = name
-        self.profile_name.set(name)
+        if self.profile == old:
+            self.profile = name
+            self.profile_name.set(name)
         self._write_profiles(f"renamed '{old}' to '{name}'")
 
-    def _profile_delete(self):
+    def _profile_delete(self, old=None):
         """Deletes the profile only: what is streaming stays as it is, marked unsaved."""
-        old = self.profile
+        old = self.profile if old is None else old
         if len(self.profiles) <= 1 or old not in self.profiles:
             return
         self.profiles.pop(old)
+        if self.profile != old:
+            self._write_profiles(f"deleted '{old}'")
+            return
         self.profile = UNSAVED
         self.profile_name.set("")
         self._write_profiles(f"deleted '{old}' - right-click the profile to save these settings")
@@ -802,15 +929,20 @@ class AndroidWebcamApp(tk.Tk):
             self.start()
 
     # ================= pan / zoom / mirror =================
-    def _on_chip(self):
-        item = self.canvas.find_withtag("current")
-        return bool(item) and "chip" in self.canvas.gettags(item[0])
+    def _on_chip(self, e):
+        """Was this click on a chip? Checked at the click's own position: Tk's 'current' item
+        can flip to the video picture while frames keep arriving."""
+        c = self.canvas
+        if not self._hud_on:
+            return False
+        return any("chip" in c.gettags(i) for i in c.find_overlapping(e.x - 1, e.y - 1, e.x + 1, e.y + 1))
 
     def _press(self, e):
         self.focus_set()
-        if self._on_chip():
+        if self._on_chip(e):
             self._drag = None
             return
+        self._close_panel()
         if self.drawer_open:
             self.toggle_drawer(False)
         self._drag = (e.x, e.y, self.pan_x, self.pan_y, False)
@@ -836,11 +968,7 @@ class AndroidWebcamApp(tk.Tk):
             self._user_start()      # a plain click on the idle screen starts capture
 
     def _wheel(self, e):
-        self.zoom = max(1.0, min(4.0, self.zoom + (0.25 if e.delta > 0 else -0.25)))
-        self._clamp_pan()
-        self._push_view()
-        self._wake()
-        self._paint()
+        self.set_zoom(self.zoom + (0.25 if e.delta > 0 else -0.25))
 
     def _clamp_pan(self):
         w, h = self._src
@@ -851,6 +979,7 @@ class AndroidWebcamApp(tk.Tk):
 
     def reset_view(self):
         self.zoom, self.pan_x, self.pan_y = 1.0, 0.0, 0.0
+        self._show_zoom()
         self._push_view()
         self._paint()
 
@@ -931,7 +1060,9 @@ class AndroidWebcamApp(tk.Tk):
     def _bind_keys(self):
         keys = {"<space>": self.toggle_run, "m": self.toggle_mirror,
                 "r": self.reset_view, "f": self.toggle_fullscreen, "<F11>": self.toggle_fullscreen,
-                "<Escape>": self._escape}
+                "<Escape>": self._escape,
+                "<Left>": lambda: self.nudge_zoom(-0.01), "<Right>": lambda: self.nudge_zoom(0.01),
+                "<Shift-Left>": lambda: self.nudge_zoom(-0.1), "<Shift-Right>": lambda: self.nudge_zoom(0.1)}
         for key, fn in keys.items():
             self.bind(key, lambda e, fn=fn: self._key(e, fn))
         for n in range(1, 10):
@@ -944,7 +1075,9 @@ class AndroidWebcamApp(tk.Tk):
         fn()
 
     def _escape(self):
-        if self.drawer_open:
+        if self._panel is not None:
+            self._close_panel()
+        elif self.drawer_open:
             self.toggle_drawer(False)
         elif self.attributes("-fullscreen"):
             self.attributes("-fullscreen", False)
@@ -1261,7 +1394,7 @@ class AndroidWebcamApp(tk.Tk):
         self._out_mode = (w, h, fps)
         if camdevice is not None and camdevice.registered_path():
             try:
-                self.out = ("camcam", camdevice.CameraOut(w, h, fps))
+                self.out = ("androidwebcam", camdevice.CameraOut(w, h, fps))
                 self.out_status = f"camera 'Android Webcam' {w}x{h} {fps}"
             except Exception as e:
                 self.out_status = f"camera 'Android Webcam': {e}"
@@ -1330,7 +1463,7 @@ class AndroidWebcamApp(tk.Tk):
             if seq != sent_seq or packed is None:
                 if f is None or f.shape[:2] != (h, w):
                     f = np.zeros((h, w, 3), np.uint8)     # stopped, or the canvas is changing
-                packed = cv2.cvtColor(f, cv2.COLOR_RGB2BGR if kind == "camcam" else cv2.COLOR_RGB2YUV_I420)
+                packed = cv2.cvtColor(f, cv2.COLOR_RGB2BGR if kind == "androidwebcam" else cv2.COLOR_RGB2YUV_I420)
                 sent_seq = seq
             try:
                 cam.send(packed)
@@ -1433,7 +1566,7 @@ class AndroidWebcamApp(tk.Tk):
             return False
         if self._tray is None:
             try:
-                image = Image.open(os.path.join(RES, "camcam.ico"))
+                image = Image.open(os.path.join(RES, "android-webcam.ico"))
             except Exception:
                 image = Image.new("RGB", (32, 32), GREEN)
             menu = pystray.Menu(pystray.MenuItem("Show Android Webcam", lambda: self._tray_say("show"), default=True),

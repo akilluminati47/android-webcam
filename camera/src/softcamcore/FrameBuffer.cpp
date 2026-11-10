@@ -11,8 +11,8 @@
 namespace softcam {
 
 
-const char NamedMutexName[] = "CamCam/NamedMutex";
-const char SharedMemoryName[] = "CamCam/SharedMemory";
+const char NamedMutexName[] = "AndroidWebcam/NamedMutex";
+const char SharedMemoryName[] = "AndroidWebcam/SharedMemory";
 const uint8_t ProtocolVersion = 2;
 
 
@@ -251,7 +251,7 @@ void FrameBuffer::transferToDIB(void* image_bits, int dest_width, int dest_heigh
     auto frame = header();
     if (frame->m_width != dest_width || frame->m_height != dest_height)
     {
-        // CamCam: the sender changed size while an app holds the camera open at the old
+        // Android Webcam: the sender changed size while an app holds the camera open at the old
         // one. Scale to fill (crop, never black bars) until the app reopens the camera.
         const int sw = frame->m_width, sh = frame->m_height;
         const int dw = dest_width, dh = dest_height;

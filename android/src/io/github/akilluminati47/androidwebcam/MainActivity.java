@@ -1,4 +1,4 @@
-package io.github.akilluminati47.camcam;
+package io.github.akilluminati47.androidwebcam;
 
 import android.Manifest;
 import android.animation.Animator;
@@ -128,7 +128,7 @@ public final class MainActivity extends Activity implements Streamer.Callback, L
         lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         w.setAttributes(lp);
 
-        prefs = getSharedPreferences("camcam", MODE_PRIVATE);
+        prefs = getSharedPreferences("androidwebcam", MODE_PRIVATE);
         camId = prefs.getString("cam", "");
         wantW = prefs.getInt("w", 1920);
         wantH = prefs.getInt("h", 1080);
@@ -405,7 +405,7 @@ public final class MainActivity extends Activity implements Streamer.Callback, L
     private String hello() {
         JSONObject o = new JSONObject();
         try {
-            o.put("app", "camcam");
+            o.put("app", "androidwebcam");
             o.put("proto", 1);
             o.put("model", Build.MODEL);
             o.put("android", Build.VERSION.RELEASE);

@@ -9,5 +9,5 @@ EXPORTS
             scSendFrame
             scWaitForConnection
             scIsConnected
-            CamCamRegisterUser
-            CamCamUnregisterUser
+            AndroidWebcamRegisterUser
+            AndroidWebcamUnregisterUser

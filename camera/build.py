@@ -2,11 +2,11 @@
 
 Needs Visual Studio Build Tools (C++) with a Windows SDK; found with vswhere.
 
-    python camera/build.py              -> camera/build/camcam-camera.dll (x64)
+    python camera/build.py              -> camera/build/android-webcam-camera.dll (x64)
     python camera/build.py --install    -> also install it for this Windows user
     python camera/build.py --uninstall  -> remove it again
 
-Installing copies the DLL to %LOCALAPPDATA%\\CamCam and registers it for the
+Installing copies the DLL to %LOCALAPPDATA%\\Android Webcam and registers it for the
 current user only (no administrator rights). See camdevice.py.
 """
 import argparse
@@ -18,7 +18,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "src")
 OUT = os.path.join(HERE, "build")
-DLL = os.path.join(OUT, "camcam-camera.dll")
+DLL = os.path.join(OUT, "android-webcam-camera.dll")
 VSWHERE = os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
                        "Microsoft Visual Studio", "Installer", "vswhere.exe")
 

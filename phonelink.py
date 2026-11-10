@@ -24,11 +24,11 @@ try:
 except Exception:
     HAS_AV = False
 
-PACKAGE = "io.github.akilluminati47.camcam"
+PACKAGE = "io.github.akilluminati47.androidwebcam"
 ACTIVITY = PACKAGE + "/.MainActivity"
 PHONE_PORT = 27184
 HERE = os.path.dirname(os.path.abspath(__file__))
-APK = os.path.join(HERE, "android", "build", "camcam-phone.apk")
+APK = os.path.join(HERE, "android", "build", "android-webcam.apk")
 if not os.path.exists(APK):     # not built here: use the copy shipped in the repo
     APK = os.path.join(HERE, "prebuilt", "android-webcam.apk")
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0     # no console flash under pythonw

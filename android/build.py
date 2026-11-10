@@ -3,7 +3,7 @@
 Needs the Android SDK (any platform >= 29, build-tools) and a JDK 17+. Android
 Studio's bundled JDK (jbr) is found automatically.
 
-    python android/build.py             -> android/build/camcam-phone.apk
+    python android/build.py             -> android/build/android-webcam.apk
     python android/build.py --install   -> also installs it on the USB phone (adb)
 """
 import argparse
@@ -17,8 +17,8 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "build")
-APK = os.path.join(OUT, "camcam-phone.apk")
-PACKAGE = "io.github.akilluminati47.camcam"
+APK = os.path.join(OUT, "android-webcam.apk")
+PACKAGE = "io.github.akilluminati47.androidwebcam"
 MIN_SDK, TARGET_SDK = 29, 34
 VERSION_CODE, VERSION_NAME = 1, "0.1"
 EXE = ".exe" if os.name == "nt" else ""
@@ -67,10 +67,10 @@ def run(cmd, env=None):
 
 
 def make_icons(res):
-    """Launcher icons from camcam.ico. It is 32px pixel art scaled 8x, so whole-pixel
+    """Launcher icons from android-webcam.ico. It is 32px pixel art scaled 8x, so whole-pixel
     nearest-neighbour steps keep it crisp."""
     from PIL import Image
-    ico = Image.open(os.path.join(ROOT, "camcam.ico"))
+    ico = Image.open(os.path.join(ROOT, "android-webcam.ico"))
     ico.size = (256, 256)
     big = ico.convert("RGBA")
     for folder, px in (("mipmap-mdpi", 48), ("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)):

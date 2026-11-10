@@ -7,7 +7,7 @@
 #include <softcamcore/SenderAPI.h>
 
 
-// CamCam: its own class ID, so it never collides with other softcam-based cameras.
+// Android Webcam: its own class ID, so it never collides with other softcam-based cameras.
 // {8C9D5F64-44C6-4B6B-A72D-6924BD48A8DA}
 DEFINE_GUID(CLSID_DShowSoftcam,
 0x8c9d5f64, 0x44c6, 0x4b6b, 0xa7, 0x2d, 0x69, 0x24, 0xbd, 0x48, 0xa8, 0xda);
@@ -146,7 +146,7 @@ STDAPI DllUnregisterServer()
     return hr;
 }
 
-// CamCam: registration for the current user only, so no administrator rights are
+// Android Webcam: registration for the current user only, so no administrator rights are
 // needed. The filter mapper is created first (from the normal registry), then
 // HKEY_CLASSES_ROOT is pointed at HKCU\Software\Classes for the writes. Camera
 // apps running as this user see the camera; elevated apps ignore per-user classes.
@@ -207,8 +207,8 @@ HRESULT registerForUser(bool install)
 
 } // namespace
 
-extern "C" HRESULT __stdcall CamCamRegisterUser()   { return registerForUser(true); }
-extern "C" HRESULT __stdcall CamCamUnregisterUser() { return registerForUser(false); }
+extern "C" HRESULT __stdcall AndroidWebcamRegisterUser()   { return registerForUser(true); }
+extern "C" HRESULT __stdcall AndroidWebcamUnregisterUser() { return registerForUser(false); }
 
 extern "C" BOOL WINAPI DllEntryPoint(HINSTANCE, ULONG, LPVOID);
 

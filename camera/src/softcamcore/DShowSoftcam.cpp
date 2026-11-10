@@ -163,15 +163,15 @@ CUnknown * Softcam::CreateInstance(
     return new Softcam(lpunk, clsid, phr);
 }
 
-// CamCam: when no sender is running yet the camera still opens, at the size and rate
-// CamCam used last (HKCU\Software\CamCam\Camera, written by camdevice.py), showing
-// black until CamCam starts. 1920x1080 at 60 the very first time.
+// Android Webcam: when no sender is running yet the camera still opens, at the size and rate
+// Android Webcam used last (HKCU\Software\AndroidWebcam\Camera, written by camdevice.py), showing
+// black until Android Webcam starts. 1920x1080 at 60 the very first time.
 namespace {
 
 DWORD lastFormat(const wchar_t* name, DWORD fallback)
 {
     DWORD value = 0, size = sizeof(value);
-    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\CamCam\\Camera", name, RRF_RT_REG_DWORD,
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Android Webcam\\Camera", name, RRF_RT_REG_DWORD,
                      nullptr, &value, &size) == ERROR_SUCCESS && value > 0)
     {
         return value;
@@ -200,7 +200,7 @@ float defaultFramerate()
 } // namespace
 
 Softcam::Softcam(LPUNKNOWN lpunk, const GUID& clsid, HRESULT *phr) :
-    CSource(NAME("CamCam"), lpunk, clsid),
+    CSource(NAME("AndroidWebcam"), lpunk, clsid),
     m_frame_buffer(FrameBuffer::open()),
     m_valid(true),
     m_width(m_frame_buffer ? m_frame_buffer.width() : defaultWidth()),
@@ -212,7 +212,7 @@ Softcam::Softcam(LPUNKNOWN lpunk, const GUID& clsid, HRESULT *phr) :
     // Calling the SoftcamStream constructor results in calling the CBaseOutputPin
     // constructor which registers the instance to this Softcam instance by calling
     // CSource::AddPin().
-    (void)new SoftcamStream(phr, this, L"CamCam Stream");
+    (void)new SoftcamStream(phr, this, L"Android Webcam Stream");
 }
 
 
@@ -377,7 +377,7 @@ FrameBuffer* Softcam::getFrameBuffer()
     if (!m_frame_buffer)
     {
         auto fb = FrameBuffer::open();
-        if (fb && fb.active())      // CamCam: any size; transferToDIB scales a different one
+        if (fb && fb.active())      // Android Webcam: any size; transferToDIB scales a different one
         {
             m_frame_buffer = fb;
         }
@@ -402,7 +402,7 @@ Softcam::releaseFrameBuffer()
 SoftcamStream::SoftcamStream(HRESULT *phr,
                          Softcam *pParent,
                          LPCWSTR pPinName) :
-    CSourceStream(NAME("CamCam Stream"), phr, pParent, pPinName),
+    CSourceStream(NAME("Android Webcam Stream"), phr, pParent, pPinName),
     m_valid(pParent->valid()),
     m_width(pParent->width()),
     m_height(pParent->height())
@@ -487,7 +487,7 @@ HRESULT SoftcamStream::FillBuffer(IMediaSample *pms)
             }
         }
 
-        // CamCam: stamp each frame with the stream time it is delivered at. Counting
+        // Android Webcam: stamp each frame with the stream time it is delivered at. Counting
         // whole milliseconds per frame (17 for 60 fps) ran 2% off real time, which
         // makes a consumer buffer more and more.
         CAutoLock lock(&m_critsec);
