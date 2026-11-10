@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Webcam phone app: streams the phone camera to Android Webcam on the PC over USB. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.akilluminati47.camcam">
+
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- sockets need it, even loopback-only ones (the PC connects through adb forward) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="true" />
+
+    <application
+        android:label="Android Webcam"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <!-- showWhenLocked/turnScreenOn: when the PC starts the stream the phone wakes up
+             straight into the camera view, without unlocking. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="fullSensor"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode"
+            android:resizeableActivity="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

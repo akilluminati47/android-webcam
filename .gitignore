@@ -1,0 +1,17 @@
+# per-user state, created at runtime
+profiles.json
+capabilities.json
+settings.json
+*.bak
+
+# python
+__pycache__/
+*.pyc
+
+# pyinstaller
+build/
+dist/
+*.spec
+
+# local working notes
+HANDOFF.md
