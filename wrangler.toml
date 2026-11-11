@@ -1,0 +1,13 @@
+# Cloudflare Pages: the project page (docs/) and functions/, which serves the downloads from R2
+# (the setup is over Pages' 25 MiB file limit).
+#
+#   npx wrangler r2 object put uandroid-webcam/uAndroid-Webcam-Setup.exe --file dist/uAndroid-Webcam-Setup.exe --remote
+#   npx wrangler r2 object put uandroid-webcam/android-webcam.apk --file dist/android-webcam.apk --remote
+#   npx wrangler pages deploy
+name = "uandroid-webcam"
+pages_build_output_dir = "docs"
+compatibility_date = "2026-05-01"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "uandroid-webcam"
