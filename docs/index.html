@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en" class="js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#bfe3ff">
+<title>uAndroid Webcam</title>
+<meta name="description" content="Free software that keeps spare phones out of the heap. Your Android phone as a webcam on Windows, over USB.">
+<link rel="canonical" href="https://uandroid-webcam.pages.dev/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<!-- link previews (Discord, Slack, X, Facebook, iMessage, search) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="uAndroid Webcam">
+<meta property="og:title" content="uAndroid Webcam">
+<meta property="og:description" content="Your Android phone as a webcam on Windows, over USB.&#10;Free, up to 120 fps, tap-in.">
+<meta property="og:url" content="https://uandroid-webcam.pages.dev/">
+<meta property="og:image" content="https://uandroid-webcam.pages.dev/og.gif?v=20261112">
+<meta property="og:image:type" content="image/gif">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="uAndroid Webcam: the camera takes a picture, then its droid slides up and blinks twice.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://uandroid-webcam.pages.dev/og.gif?v=20261112">
+<meta name="twitter:image:alt" content="uAndroid Webcam: the camera takes a picture, then its droid slides up and blinks twice.">
+<!-- Discord's Component Embed (written by make_site.py) -->
+<script id="discord:component-embed" type="application/json">{"component":{"type":17,"accent_color":4500223,"components":[{"type":10,"content":"# [uAndroid Webcam](https://uandroid-webcam.pages.dev/)"},{"type":10,"content":"Your Android phone as a webcam on Windows, over USB. Tap-in."},{"type":12,"items":[{"media":{"url":"https://uandroid-webcam.pages.dev/og.gif?v=20261112"},"description":"the camera takes a picture, then its droid slides up and blinks twice."}]},{"type":10,"content":"# What it is"},{"type":10,"content":"- **Phone as webcam.** Android phone, Windows PC, one USB cable.\n- **Up to 120 fps.** Tap-in. Needs good light.\n- **Raw picture.** No filters. No effects. All views.\n- **A real camera.** Discord, OBS, Zoom, browsers. All at once. Windows driver.\n- **Shade.** Double-tap. Shade activates. Double-tap fast wake.\n- **Private.** Cable only. No accounts. No telemetry. Free. For everyone. Forever."},{"type":1,"components":[{"type":2,"style":5,"label":"Download for Windows","url":"https://uandroid-webcam.pages.dev/download/uAndroid-Webcam-Setup.exe"},{"type":2,"style":5,"label":"Phone app","url":"https://uandroid-webcam.pages.dev/download/android-webcam.apk"},{"type":2,"style":5,"label":"Website","url":"https://uandroid-webcam.pages.dev/"},{"type":2,"style":5,"label":"guns.lol","url":"https://guns.lol/akilluminati47"}]},{"type":10,"content":"Version 1.3.2. Same in the Windows app, phone app and setup."}]}}</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "uAndroid Webcam",
+  "description": "Your Android phone as a webcam on Windows, over USB. Free, up to 120 fps, tap-in.",
+  "url": "https://uandroid-webcam.pages.dev/",
+  "image": "https://uandroid-webcam.pages.dev/og.png",
+  "downloadUrl": "https://uandroid-webcam.pages.dev/download/uAndroid-Webcam-Setup.exe",
+  "softwareVersion": "1.3.2",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Windows 10, Windows 11, Android 10+",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "author": { "@type": "Person", "name": "akilluminati47", "url": "https://guns.lol/akilluminati47" }
+}
+</script>
+
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="demo.css">
+<!-- without scripts the drawn pictures show (the scripts take the "js" class off if the animation cannot run) -->
+<noscript><style>.js .mini img, .js .cam .still .droid { visibility: visible; }</style></noscript>
+<style>
+/* Flat Frutiger Aero: sky, water, a leaf of green, Segoe UI; the name in the app's own pixel font
+   (fonts.css). No outside requests, and it all works opened straight from disk too. */
+:root {
+  --sky-high: #bfe3ff;
+  --sky: #dcf0ff;
+  --lens: #47a6ff;
+  --water: #136fcc;
+  --deep: #0b4a82;
+  --ink: #1b3549;
+  --mist: #52708a;
+  --leaf: #3ddc84;
+  --leaf-ink: #053d22;
+  --line: #d6e8f7;
+  --gutter: clamp(1rem, 4vw, 3rem);
+  /* one knob for every size: 16 px on a phone, 21 px on a large monitor, never beyond */
+  font-size: clamp(16px, 0.35vw + 14px, 21px);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0;
+  min-width: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 400 1rem/1.55 "Segoe UI", Frutiger, "Frutiger Linotype", "Myriad Pro", "Helvetica Neue", Roboto,
+        system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+img, svg { max-width: 100%; height: auto; }
+a { color: var(--water); text-underline-offset: 0.18em; }
+:focus-visible { outline: 3px solid var(--water); outline-offset: 3px; border-radius: 4px; }
+
+.wrap {
+  width: min(100% - 2 * var(--gutter), 66rem);
+  margin-inline: auto;
+  padding-inline: env(safe-area-inset-left, 0) env(safe-area-inset-right, 0);
+}
+
+/* ---------- hero: sky, the camera on a white horizon ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--sky-high), var(--sky) 60%, #eef8ff);
+  padding-top: calc(clamp(1.25rem, 3.5vw, 2.75rem) + env(safe-area-inset-top, 0px));
+}
+.hero::after {            /* the horizon: a wide white arc */
+  content: "";
+  position: absolute;
+  inset: auto -15% -1px -15%;
+  height: clamp(2.5rem, 7vw, 6.5rem);
+  background: #fff;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  z-index: 1;
+}
+.hero-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  align-items: end;
+  gap: clamp(1rem, 4vw, 4rem);
+}
+.pitch { position: relative; z-index: 2; padding-bottom: clamp(5rem, 12vw, 9.5rem); }
+.brand {            /* the title: static icon + the name, in whole multiples of the font's 8 px grid */
+  display: flex; align-items: center; gap: 14px;
+  margin: 0 0 clamp(1.5rem, 5vw, 3.5rem);
+  font: 400 32px/1 "Pixel", Consolas, monospace;
+  color: var(--deep);
+  -webkit-font-smoothing: none;
+}
+.mini { position: relative; width: 56px; height: 56px; flex: none; }   /* the icon; its droid slides up once */
+.mini img, .mini svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.js .mini img { visibility: hidden; }
+@media (max-width: 30rem) { .brand { font-size: 24px; gap: 10px; } .mini { width: 44px; height: 44px; } }
+@media (max-width: 20rem) { .brand { font-size: 16px; } }
+@media (min-width: 100rem) { .brand { font-size: 40px; gap: 16px; } .mini { width: 68px; height: 68px; } }
+.lead {
+  margin: 0;
+  max-width: 12em;
+  font-weight: 300;
+  font-size: clamp(2.1rem, 1.1rem + 3.4vw, 3.8rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--deep);
+  text-wrap: balance;
+}
+.tag { margin: 1.1rem 0 0; max-width: 26em; font-size: 1.2rem; line-height: 1.4; }
+/* one download: the Windows setup (the phone app comes with it, MENU) */
+.get { margin-top: 2rem; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.7rem;
+  min-height: 3.9rem; padding: 0.8rem 2.2rem 0.8rem 1.8rem;
+  border-radius: 999px;
+  font-weight: 600; font-size: 1.22rem; line-height: 1.2; text-align: center; text-decoration: none;
+}
+.btn svg { width: 1.3em; height: 1.3em; flex: none; }
+.btn.windows { background: var(--water); color: #fff; }
+@media (hover: hover) { .btn.windows:hover { background: var(--deep); } }
+.needs { margin: 1rem 0 0; font-size: 1.02rem; color: var(--mist); }
+
+.cam {            /* the icon, large and alive: a Lottie (hero.js); mouse over blinks, a click takes a picture */
+  position: relative; z-index: 0;
+  width: 100%; max-width: 23rem;
+  aspect-ratio: 1200 / 1170;
+  justify-self: end;
+  margin-bottom: clamp(1.1rem, 3.2vw, 3rem);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cam svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* the drawn pictures stand in until the Lottie is in, and stay if it cannot load */
+.js .cam .still .droid, .live > .still { visibility: hidden; }
+/* the droid's eyelids (class "lid" in hero.js) stay open; mouse over the camera blinks them */
+.lid path { transform-box: fill-box; transform-origin: center; transform: scaleY(0); }
+.cam.blink .lid path { animation: blink 0.3s ease-in-out; }
+@keyframes blink { 50% { transform: scaleY(1); } }
+
+/* ---------- content ---------- */
+section { padding-top: clamp(2.75rem, 6vw, 5rem); }
+h2 {
+  margin: 0 0 1.3rem;
+  font-weight: 300;
+  font-size: clamp(1.7rem, 1.25rem + 1.5vw, 2.4rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--deep);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.6rem clamp(1.5rem, 4vw, 3.5rem);
+  margin: 0;
+}
+dt { font-weight: 600; font-size: 1.12rem; color: var(--deep); }
+dd { margin: 0.15rem 0 0; }
+
+/* set up: the steps, and beside them (when opened) the demo that walks through them */
+.setup-in { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 60rem) {
+  .setup-in:has(.demo[open]) { grid-template-columns: minmax(15rem, 0.72fr) minmax(0, 1.65fr); gap: 0 clamp(2rem, 4vw, 3.5rem); align-items: start; }
+  .setup-in:has(.demo[open]) .demo { margin-top: 0; }
+}
+.steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+.steps li { counter-increment: step; position: relative; min-height: 2.25rem; padding: 0.2rem 0 1.35rem 3.25rem; }
+.steps li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  display: grid; place-items: center;
+  width: 2.25rem; height: 2.25rem; border-radius: 50%;
+  background: var(--water); color: #fff; font-weight: 600;
+}
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute; left: calc(1.125rem - 1px); top: 2.5rem; bottom: 0.25rem;
+  width: 2px; border-radius: 2px; background: var(--line);
+}
+.steps li:last-child { padding-bottom: 0; }
+.steps li:last-child::before { background: var(--leaf); color: var(--leaf-ink); }   /* live */
+.note { display: block; font-size: 0.9rem; color: var(--mist); }
+.ui {            /* a label exactly as the app shows it */
+  display: inline-block;
+  padding: 0.05em 0.55em;
+  border-radius: 0.45em;
+  background: #e8f4ff;
+  color: var(--deep);
+  font-weight: 600; font-size: 0.9em; letter-spacing: 0.02em;
+}
+.keys { margin: 0; max-width: 40rem; }
+.keys div {
+  display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+.keys div:last-child { border-bottom: 1px solid var(--line); }
+.keys dd { margin: 0; }
+
+footer {
+  margin-top: clamp(3rem, 8vw, 6rem);
+  padding: 1.75rem 0 calc(1.75rem + env(safe-area-inset-bottom, 0px));
+  background: #eef8ff;
+  color: var(--mist);
+  font-size: 0.85rem;
+}
+footer p { margin: 0; max-width: 60em; }
+footer p + p { margin-top: 0.8rem; }
+footer .apk { color: var(--ink); font-size: 1rem; }
+footer .apk a { font-weight: 600; }
+footer .apk span { color: var(--mist); }
+footer .ver { color: var(--ink); }
+
+/* ---------- small screens: one column, the camera centred on the horizon ---------- */
+@media (max-width: 56rem) {
+  .hero-in { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .pitch { padding-bottom: 0; }
+  .cam { width: min(56vw, 15rem); justify-self: center; margin: 2.25rem 0 1.6rem; }
+}
+@media (max-width: 22rem) {
+  .keys div { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+}
+/* short and wide (a phone on its side): keep the first screen about the download */
+@media (max-height: 30rem) and (min-width: 56.01rem) {
+  .brand { margin-bottom: 1rem; }
+  .pitch { padding-bottom: 4.5rem; }
+  .cam { max-width: 12rem; }
+}
+/* while the demo plays, the step it shows stands out */
+.steps.playing li { color: var(--mist); cursor: pointer; transition: color 0.3s; }
+.steps.playing li::before { background: #a9cdee; transition: background 0.3s, transform 0.3s; }
+.steps.playing li.now { color: var(--ink); }
+.steps.playing li.now::before { background: var(--water); transform: scale(1.12); }
+.steps.playing li.now:last-child::before { background: var(--leaf); }
+@media (forced-colors: active) {
+  .btn { border-color: ButtonText; }
+  .steps li::before { border: 1px solid CanvasText; }
+}
+@media print {
+  .hero { background: none; }
+  .cam, .hero::after { display: none; }
+  .pitch { padding-bottom: 1rem; }
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap hero-in">
+    <div class="pitch">
+      <h1 class="brand" aria-label="uAndroid Webcam"><span class="mini" id="mini" aria-hidden="true"><img src="icon.png" width="256" height="256" alt=""></span>uANDROID WEBCAM</h1>
+      <p class="lead">Your Android phone, as a webcam.</p>
+      <p class="tag">Free software that keeps spare phones out of the heap.</p>
+      <div class="get">
+        <a class="btn windows" href="download/uAndroid-Webcam-Setup.exe" download>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5v11.5m0 0-4.6-4.6M12 15l4.6-4.6M4.5 20h15" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Download for Windows</a>
+      </div>
+      <p class="needs">Windows 10 or 11, 64-bit. Android 10 or newer.</p>
+    </div>
+    <div class="cam" id="cam" aria-hidden="true">
+      <svg class="still" viewBox="400 -20 1200 1170" focusable="false">
+        <defs>
+          <mask id="cuts" maskUnits="userSpaceOnUse" x="400" y="-20" width="1200" height="1170">
+            <rect x="432" y="355" width="1136" height="763" rx="96" fill="#fff"/>
+            <rect x="400" y="556" width="1200" height="52" fill="#000"/>
+            <circle cx="1000" cy="737" r="287" fill="#000"/>
+            <circle cx="1000" cy="737" r="250" fill="#fff"/>
+            <circle cx="1000" cy="737" r="150" fill="#000"/>
+            <rect x="1358" y="418" width="124" height="63" rx="31.5" fill="#000"/>
+          </mask>
+          <clipPath id="above"><rect x="400" y="-20" width="1200" height="385"/></clipPath>
+          <path id="droid-head" fill-rule="evenodd" d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/>
+        </defs>
+        <g clip-path="url(#above)"><use class="droid" href="#droid-head" transform="translate(700 -110) scale(25)" fill="#3DDC84"/></g>
+        <rect x="577" y="315" width="80" height="50" rx="9" fill="#44aaff"/>
+        <rect x="400" y="300" width="1200" height="850" fill="#44aaff" mask="url(#cuts)"/>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>What it is</h2>
+    <dl class="facts">
+      <div><dt>Phone as webcam</dt><dd>Android phone, Windows PC, one USB cable.</dd></div>
+      <div><dt>Up to 120 fps</dt><dd>Tap-in. Needs good light.</dd></div>
+      <div><dt>Raw picture</dt><dd>No filters. No effects. All views.</dd></div>
+      <div><dt>A real camera</dt><dd>Discord, OBS, Zoom, browsers. All at once. Windows driver.</dd></div>
+      <div><dt>Shade</dt><dd>Double-tap. Shade activates. Double-tap fast wake.</dd></div>
+      <div><dt>Private</dt><dd>Cable only. No accounts. No telemetry. Free. For everyone. Forever.</dd></div>
+    </dl>
+  </section>
+
+  <section class="setup">
+    <h2>Set up</h2>
+    <div class="setup-in">
+      <ol class="steps" id="steps">
+        <li>Download. Run it. Finish.<span class="note">Windows warns? More info &gt; Run anyway.</span></li>
+        <li>Phone: turn on USB debugging. Plug in. Tap Allow.</li>
+        <li><span class="ui">MENU &gt; INSTALL PHONE APP</span></li>
+        <li><span class="ui">MENU &gt; INSTALL CAMERA</span><span class="note">One Windows prompt.</span></li>
+        <li>In any app, pick <b>uAndroid Camera</b>.</li>
+      </ol>
+      <details class="demo" id="demo">
+        <summary>Watch it install <span class="len">50 seconds</span></summary>
+        <div class="screen-box" id="screen-box"></div>
+        <div class="demo-bar">
+          <button class="demo-play" id="demo-play" type="button" aria-label="Pause"></button>
+          <div class="demo-chapters" id="demo-chapters"></div>
+        </div>
+        <p class="demo-cap" id="demo-cap"></p>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <h2>Controls</h2>
+      <dl class="keys">
+        <div><dt>Zoom</dt><dd>Wheel, arrow keys, or pinch the phone.</dd></div>
+        <div><dt>Pan</dt><dd>Drag when zoomed.</dd></div>
+        <div><dt>Reset</dt><dd>Double-click. On the phone, hold.</dd></div>
+    </dl>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="apk">Phone app on its own: <a href="download/android-webcam.apk" download>android-webcam.apk</a>
+      <span>(also in uAndroid Webcam: MENU &gt; INSTALL PHONE APP)</span></p>
+    <p><a href="https://github.com/akilluminati47/android-webcam#run-from-source">Source</a>. MIT license.
+      Made by <a href="https://github.com/akilluminati47">akilluminati47</a>.
+      Android is a trademark of Google LLC. The Android robot is reproduced or modified from work created and
+      shared by Google, used under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p>
+    <p class="ver">Version 1.3.2: the same in the Windows app, the phone app and the setup.</p>
+  </div>
+</footer>
+
+<script src="hero.js"></script>
+<script src="lottie.min.js"></script>
+<script src="site.js"></script>
+<script src="feeds.js" defer></script>
+<script src="demo.js" defer></script>
+</body>
+</html>

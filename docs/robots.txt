@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /download/
+
+Sitemap: https://uandroid-webcam.pages.dev/sitemap.xml
