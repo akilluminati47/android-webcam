@@ -19,7 +19,8 @@
 <p align="center">
   <a href="https://uandroid-webcam.pages.dev/download/uAndroid-Webcam-Setup.exe"><b>Download for Windows</b></a> &nbsp;·&nbsp;
   <a href="https://uandroid-webcam.pages.dev/download/android-webcam.apk">Phone app</a> &nbsp;·&nbsp;
-  <a href="https://uandroid-webcam.pages.dev/">Website</a>
+  <a href="https://uandroid-webcam.pages.dev/">Website</a> &nbsp;·&nbsp;
+  <a href="https://gitlab.com/akilluminati247/uandroid-webcam">Source</a>
 </p>
 
 ---
@@ -106,8 +107,8 @@ The window always keeps the picture's shape, with black bars above and below for
 Python 3.10+:
 
 ```
-git clone https://github.com/akilluminati47/android-webcam
-cd android-webcam
+git clone https://gitlab.com/akilluminati247/uandroid-webcam
+cd uandroid-webcam
 pip install pillow av pystray
 python android_webcam.py
 ```
@@ -128,8 +129,8 @@ Phone app: Android SDK + JDK, no Gradle. Camera and installer: Visual Studio Bui
 
 Code: MIT, see [LICENSE](LICENSE).
 
-- [Fusion Pixel Font](https://github.com/akilluminati47/fusion-pixel-font) (fork of TakWolf's), OFL-1.1.
-- [RIPPS2 Sleek Case](https://github.com/akilluminati47/RIPPS2-fonts), OFL-1.1.
+- [Fusion Pixel Font](https://gitlab.com/akilluminati247/fusion-pixel-font) (fork of TakWolf's), OFL-1.1.
+- [RIPPS2 Sleek Case](https://gitlab.com/akilluminati247/RIPPS2-fonts), OFL-1.1.
 - [VCamSample](https://github.com/smourier/VCamSample) by Simon Mourier, MIT: the base of `camera/mf`.
 - [softcam](https://github.com/tshino/softcam) by tshino, MIT: the base of `camera/src`.
 - [lottie-web](https://github.com/airbnb/lottie-web) 5.12.2, MIT: plays the project page's icon animation (`docs/lottie.min.js`).
@@ -137,4 +138,4 @@ Code: MIT, see [LICENSE](LICENSE).
 
 Android is a trademark of Google LLC. Not made by or affiliated with Google.
 
-Made by [akilluminati47](https://github.com/akilluminati47).
+Made by [akilluminati47](https://guns.lol/akilluminati47).

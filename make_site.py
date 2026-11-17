@@ -598,6 +598,7 @@ def discord_embed(docs):
             button("Download for Windows", site + "download/uAndroid-Webcam-Setup.exe"),
             button("Phone app", site + "download/android-webcam.apk"),
             button("Website", site),
+            button("Source", "https://gitlab.com/akilluminati247/uandroid-webcam"),
             button("guns.lol", "https://guns.lol/akilluminati47")]},
         {"type": 10, "content": f"Version {app_version()}. Same in the Windows app, phone app and setup."},
     ]}}
