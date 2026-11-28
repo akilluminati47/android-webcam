@@ -28,18 +28,15 @@
 - **Phone as webcam.** Android to Windows. One USB cable.
 - **True fps.** Tap-in. Up to 120 in good light.
 - **Raw picture.** No filters. No effects. All views.
+- **One install.** PC app, phone app, camera. One go.
 - **A real camera.** A Windows driver. Like any webcam.
 - **Every app.** Discord, OBS, Zoom... all at once.
-- **One install.** PC app, phone app, camera. One go.
-- **Plug and go.** Plug it in. It streams by itself.
 - **Every mode.** Every size and fps your phone has.
 - **Any lens.** Front or back. Any lens it shares.
-- **Pan, zoom, mirror.** PC or phone. Apps get that crop.
 - **Profiles.** Saved setups. Pick on PC or phone.
-- **Live preview.** Hover the taskbar. It plays live.
-- **In sync.** Never falls behind. If the PC is busy, it skips to live.
-- **Follow.** Keeps you in the frame as you move. Tap FOLLOW to start.
-- **Shade.** Double-tap. Shade activates. Double-tap for a fast wake.
+- **Pan, zoom, mirror.** PC or phone. Apps get that crop.
+- **Follow.** Tap FOLLOW. It keeps you in frame.
+- **Shade.** Double-tap to shade. Again: wake.
 - **Tray.** Starts with Windows. Waits in the tray. If you want it.
 - **Second life.** Old phone, new webcam. Keeps one more out of the heap.
 - **Private.** No accounts. No telemetry. Free. For everyone. Forever.

@@ -29,7 +29,7 @@
 <meta name="twitter:image" content="https://uandroid-webcam.pages.dev/og.gif?v=20261112">
 <meta name="twitter:image:alt" content="uAndroid Webcam: the camera takes a picture, then its droid slides up and blinks twice.">
 <!-- Discord's Component Embed (written by make_site.py) -->
-<script id="discord:component-embed" type="application/json">{"component":{"type":17,"accent_color":4500223,"components":[{"type":10,"content":"# [uAndroid Webcam](https://uandroid-webcam.pages.dev/)"},{"type":10,"content":"Your Android phone as a webcam on Windows, over USB. Tap-in."},{"type":12,"items":[{"media":{"url":"https://uandroid-webcam.pages.dev/og.gif?v=20261112"},"description":"the camera takes a picture, then its droid slides up and blinks twice."}]},{"type":10,"content":"# What it is"},{"type":10,"content":"- **Phone as webcam.** Android to Windows. One USB cable.\n- **True fps.** Tap-in. Up to 120 in good light.\n- **Raw picture.** No filters. No effects. All views.\n- **A real camera.** A Windows driver. Like any webcam.\n- **Every app.** Discord, OBS, Zoom... all at once.\n- **One install.** PC app, phone app, camera. One go.\n- **Plug and go.** Plug it in. It streams by itself.\n- **Every mode.** Every size and fps your phone has.\n- **Any lens.** Front or back. Any lens it shares.\n- **Pan, zoom, mirror.** PC or phone. Apps get that crop.\n- **Profiles.** Saved setups. Pick on PC or phone.\n- **Live preview.** Hover the taskbar. It plays live.\n- **In sync.** Never falls behind. If the PC is busy, it skips to live.\n- **Tray.** Starts with Windows. Waits in the tray. If you want it.\n- **Second life.** Old phone, new webcam. Keeps one more out of the heap.\n- **Private.** No accounts. No telemetry. Free. For everyone. Forever."},{"type":1,"components":[{"type":2,"style":5,"label":"Download for Windows","url":"https://uandroid-webcam.pages.dev/download/uAndroid-Webcam-Setup.exe"},{"type":2,"style":5,"label":"Phone app","url":"https://uandroid-webcam.pages.dev/download/android-webcam.apk"},{"type":2,"style":5,"label":"Website","url":"https://uandroid-webcam.pages.dev/"},{"type":2,"style":5,"label":"Source","url":"https://gitlab.com/akilluminati247/uandroid-webcam"},{"type":2,"style":5,"label":"guns.lol","url":"https://guns.lol/akilluminati47"}]},{"type":10,"content":"Version 1.4.0. Same in the Windows app, phone app and setup."}]}}</script>
+<script id="discord:component-embed" type="application/json">{"component":{"type":17,"accent_color":4500223,"components":[{"type":10,"content":"# [uAndroid Webcam](https://uandroid-webcam.pages.dev/)"},{"type":10,"content":"Your Android phone as a webcam on Windows, over USB. Tap-in."},{"type":12,"items":[{"media":{"url":"https://uandroid-webcam.pages.dev/og.gif?v=20261112"},"description":"the camera takes a picture, then its droid slides up and blinks twice."}]},{"type":10,"content":"# What it is"},{"type":10,"content":"- **Phone as webcam.** Android to Windows. One USB cable.\n- **True fps.** Tap-in. Up to 120 in good light.\n- **Raw picture.** No filters. No effects. All views.\n- **One install.** PC app, phone app, camera. One go.\n- **A real camera.** A Windows driver. Like any webcam.\n- **Every app.** Discord, OBS, Zoom... all at once.\n- **Every mode.** Every size and fps your phone has.\n- **Any lens.** Front or back. Any lens it shares.\n- **Profiles.** Saved setups. Pick on PC or phone.\n- **Pan, zoom, mirror.** PC or phone. Apps get that crop.\n- **Tray.** Starts with Windows. Waits in the tray. If you want it.\n- **Second life.** Old phone, new webcam. Keeps one more out of the heap.\n- **Private.** No accounts. No telemetry. Free. For everyone. Forever."},{"type":1,"components":[{"type":2,"style":5,"label":"Download for Windows","url":"https://uandroid-webcam.pages.dev/download/uAndroid-Webcam-Setup.exe"},{"type":2,"style":5,"label":"Phone app","url":"https://uandroid-webcam.pages.dev/download/android-webcam.apk"},{"type":2,"style":5,"label":"Website","url":"https://uandroid-webcam.pages.dev/"},{"type":2,"style":5,"label":"Source","url":"https://gitlab.com/akilluminati247/uandroid-webcam"},{"type":2,"style":5,"label":"guns.lol","url":"https://guns.lol/akilluminati47"}]},{"type":10,"content":"Version 1.4.0. Same in the Windows app, phone app and setup."}]}}</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -182,15 +182,27 @@ h2 {
   letter-spacing: -0.01em;
   color: var(--deep);
 }
+/* 15 facts: 12 short (32-34 characters, 1 line), then 3 long (53-56, 2 lines). Tiles are never under 18rem and
+   every blurb is capped at 18rem, so a blurb wraps the same at every size and a row is all one length.
+   3 a row: 5 even rows. 2 a row: the last (odd) one takes the whole row, as the closing line. Phones: 1 a row. */
+.what { container-type: inline-size; }
 .facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: 1.6rem clamp(1.5rem, 4vw, 3.5rem);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.6rem 3rem;
   margin: 0;
 }
-/* 18 facts: 3, 2 or 1 per row, never one alone. Every blurb gets the same line length at every size,
-   so the 32-34 character ones stay on 1 line and the 53-56 ones on 2, a whole row at a time */
 .facts dd { max-width: 18rem; }
+@container (min-width: 39rem) {                    /* 2 x 18rem + 3rem */
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .facts > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .facts > div:last-child:nth-child(odd) dd { max-width: none; }
+}
+@container (min-width: 60rem) {                    /* 3 x 18rem + 2 x 3rem */
+  .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .facts > div:last-child:nth-child(odd) { grid-column: auto; }
+  .facts > div:last-child:nth-child(odd) dd { max-width: 18rem; }
+}
 dt { font-weight: 600; font-size: 1.12rem; color: var(--deep); }
 dd { margin: 0.15rem 0 0; }
 
@@ -317,24 +329,21 @@ footer .ver { color: var(--ink); }
 </header>
 
 <main class="wrap">
-  <section>
+  <section class="what">
     <h2>What it is</h2>
     <dl class="facts">
       <div><dt>Phone as webcam</dt><dd>Android to Windows. One USB cable.</dd></div>
       <div><dt>True fps</dt><dd>Tap-in. Up to 120 in good light.</dd></div>
       <div><dt>Raw picture</dt><dd>No filters. No effects. All views.</dd></div>
+      <div><dt>One install</dt><dd>PC app, phone app, camera. One go.</dd></div>
       <div><dt>A real camera</dt><dd>A Windows driver. Like any webcam.</dd></div>
       <div><dt>Every app</dt><dd>Discord, OBS, Zoom... all at once.</dd></div>
-      <div><dt>One install</dt><dd>PC app, phone app, camera. One go.</dd></div>
-      <div><dt>Plug and go</dt><dd>Plug it in. It streams by itself.</dd></div>
       <div><dt>Every mode</dt><dd>Every size and fps your phone has.</dd></div>
       <div><dt>Any lens</dt><dd>Front or back. Any lens it shares.</dd></div>
-      <div><dt>Pan, zoom, mirror</dt><dd>PC or phone. Apps get that crop.</dd></div>
       <div><dt>Profiles</dt><dd>Saved setups. Pick on PC or phone.</dd></div>
-      <div><dt>Live preview</dt><dd>Hover the taskbar. It plays live.</dd></div>
-      <div><dt>In sync</dt><dd>Never falls behind. If the PC is busy, it skips to live.</dd></div>
-      <div><dt>Follow</dt><dd>Keeps you in the frame as you move. Tap FOLLOW to start.</dd></div>
-      <div><dt>Shade</dt><dd>Double-tap. Shade activates. Double-tap for a fast wake.</dd></div>
+      <div><dt>Pan, zoom, mirror</dt><dd>PC or phone. Apps get that crop.</dd></div>
+      <div><dt>Follow</dt><dd>Tap FOLLOW. It keeps you in frame.</dd></div>
+      <div><dt>Shade</dt><dd>Double-tap to shade. Again: wake.</dd></div>
       <div><dt>Tray</dt><dd>Starts with Windows. Waits in the tray. If you want it.</dd></div>
       <div><dt>Second life</dt><dd>Old phone, new webcam. Keeps one more out of the heap.</dd></div>
       <div><dt>Private</dt><dd>No accounts. No telemetry. Free. For everyone. Forever.</dd></div>
