@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *                 F format (JSON: what is streaming now, rotation;
  *                   paused + error while the camera is not streaming)
  *                 V video  (8 byte pts in us, 1 byte flags [1 key, 2 config], H.264 Annex B)
- *                 S view   (JSON: zoom/pan/mirror changed on the phone)
+ *                 S view   (JSON: zoom/pan/mirror/follow changed on the phone)
  *                 P profile action picked on the phone (JSON: do = load|save|save_as|rename|delete,
  *                   name, to)
  *   PC -> phone   C config (JSON: cam, w, h, fps)

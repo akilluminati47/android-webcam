@@ -106,7 +106,7 @@ public final class MainActivity extends Activity implements Streamer.Callback, L
     private View shade;
     private TextView shadeText, status, fpsText;
     private LinearLayout top, foot;
-    private TextView chipCam, chipAspect, chipRes, chipFps, chipZoom, chipMirror, chipAuto, chipProfile;
+    private TextView chipCam, chipAspect, chipRes, chipFps, chipZoom, chipFollow, chipMirror, chipAuto, chipProfile;
     // the PC's profiles: the chip opens them; tap loads, hold advances to save/rename/delete
     private final List<String> profiles = new ArrayList<>();
     private String profile = "";
@@ -127,6 +127,8 @@ public final class MainActivity extends Activity implements Streamer.Callback, L
     // the view, shared with the PC (pan is a fraction of the output frame)
     private volatile float zoom = 1f, panX, panY;
     private volatile boolean mirror;
+    // FOLLOW: the PC finds the faces and moves the view (zoom/pan arrive in S); with the PC only
+    private volatile boolean follow;
     private boolean shaded, resumed, permitted, hot;
     private volatile boolean pc;
     private float encFps;
@@ -417,6 +419,7 @@ public final class MainActivity extends Activity implements Streamer.Callback, L
                 panX = (float) o.optDouble("px", 0);
                 panY = (float) o.optDouble("py", 0);
                 mirror = o.optBoolean("m", false);
+                follow = o.optBoolean("f", false);
                 clampView();
                 applyTransform();
                 paint();
@@ -520,6 +523,7 @@ public final class MainActivity extends Activity implements Streamer.Callback, L
             o.put("px", panX);
             o.put("py", panY);
             o.put("m", mirror);
+            o.put("f", follow);
         } catch (JSONException ignored) {
         }
         return o.toString();
@@ -600,9 +604,11 @@ public final class MainActivity extends Activity implements Streamer.Callback, L
 
     // ================================================================ view (zoom / pan / mirror)
 
+    // a pinch, drag or hold is a hand on the view: it ends FOLLOW (the PC sees "f": false)
     private void zoomBy(float k, float fx, float fy) {
         float[] g = geometry();
         if (g == null) return;
+        follow = false;
         float s = g[4];
         float z = Math.max(1f, Math.min(MAX_ZOOM, zoom * k));
         float s2 = s * z / zoom;
@@ -617,6 +623,7 @@ public final class MainActivity extends Activity implements Streamer.Callback, L
     private void panBy(float dx, float dy) {
         float[] g = geometry();
         if (g == null) return;
+        follow = false;
         float s = g[4];
         panX += dx / (s * g[0]);
         panY += dy / (s * g[1]);
@@ -624,6 +631,7 @@ public final class MainActivity extends Activity implements Streamer.Callback, L
     }
 
     private void resetView() {
+        follow = false;
         zoom = 1f;
         panX = panY = 0f;
         viewChanged();
@@ -740,6 +748,10 @@ public final class MainActivity extends Activity implements Streamer.Callback, L
             mirror = !mirror;
             viewChanged();
         });
+        chipFollow = chip(v -> {
+            follow = !follow;
+            viewChanged();
+        });
         chipAuto = chip(v -> {
             autoShade = !autoShade;
             prefs.edit().putBoolean("auto_shade", autoShade).apply();
@@ -747,6 +759,7 @@ public final class MainActivity extends Activity implements Streamer.Callback, L
         });
         chipProfile = chip(v -> showProfiles(null));
         chipMirror.setText("MIRROR");
+        chipFollow.setText("FOLLOW");
         chipAuto.setText("AUTO SHADE");
         chips.addView(chipCam);
         chips.addView(chipAspect);
@@ -756,6 +769,7 @@ public final class MainActivity extends Activity implements Streamer.Callback, L
         chips.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         chips.addView(chipProfile);
         chips.addView(chipAuto);
+        chips.addView(chipFollow);
         chips.addView(chipMirror);
         foot.addView(chips);
         stage.addView(foot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -815,6 +829,8 @@ public final class MainActivity extends Activity implements Streamer.Callback, L
         chipZoom.setText(String.format(Locale.US, "%.2fx", zoom));
         chipZoom.setTextColor(zoom > 1.001f ? DIM : OFF);
         chipMirror.setTextColor(mirror ? INK : OFF);
+        chipFollow.setTextColor(follow ? INK : OFF);
+        chipFollow.setVisibility(pc ? View.VISIBLE : View.GONE);     // the PC does the following
         chipAuto.setTextColor(autoShade ? INK : OFF);
         boolean showProfile = pc && !profiles.isEmpty();
         chipProfile.setVisibility(showProfile ? View.VISIBLE : View.GONE);

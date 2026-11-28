@@ -72,23 +72,35 @@ def _free_replaced():
 
 class Renderer:
     """Source picture -> size and pixel format, through a filter graph that is rebuilt only
-    when something about it changes (a few ms; only while the view is being dragged).
-    One per consumer thread."""
+    when the source, turn, mirror or output size changes. A new crop (dragging, zooming,
+    FOLLOW moving the view on every frame) is a command to the running graph: a move costs
+    nothing, a new crop size re-sets the scaler (~2 ms). One per consumer thread."""
 
     def __init__(self, pix_fmt):
         self.pix_fmt = pix_fmt
         self._key = None
         self._graph = None
+        self._crop = None
+        self._box = None
 
     def render(self, frame, rot, mirror, box, size):
         """box: crop (x, y, w, h) in the upright, mirrored source. Returns an av.VideoFrame."""
-        key = (frame.width, frame.height, frame.format.name, rot, mirror, box, size)
+        key = (frame.width, frame.height, frame.format.name, rot, mirror, size)
         global _stale
         if key != self._key:
-            self._key = self._graph = None
-            self._graph = self._build(frame, rot, mirror, box, size)
+            self._key = self._graph = self._crop = None
+            self._graph, self._crop = self._build(frame, rot, mirror, box, size)
+            self._box = box
             self._key = key
             _stale = True
+        elif box != self._box:
+            x, y, w, h = box
+            if (w, h) != self._box[2:]:
+                self._crop.process_command("w", str(w))
+                self._crop.process_command("h", str(h))
+            self._crop.process_command("x", str(x))
+            self._crop.process_command("y", str(y))
+            self._box = box
         _free_replaced()
         self._graph.push(frame)
         return self._graph.pull()
@@ -106,26 +118,29 @@ class Renderer:
             chain.append(("transpose", "cclock"))
         if mirror:
             chain.append(("hflip", ""))
-        sw, sh = upright(frame.width, frame.height, rot)
         x, y, w, h = box
-        if (x, y, w, h) != (0, 0, sw, sh):
-            chain.append(("crop", f"{w}:{h}:{x}:{y}"))
+        chain.append(("crop", f"w={w}:h={h}:x={x}:y={y}"))      # always there: later crops are commands
         # NV12 leaves here as BT.601, video range, whatever the source says about itself: the same
         # colours every app got from 1.2 (which made its NV12 from BGRA that way)
         colour = ":out_color_matrix=bt601:out_range=tv" if self.pix_fmt == "nv12" else ""
-        chain.append(("scale", f"{size[0]}:{size[1]}:flags=bilinear{colour}"))
+        # 4 threads: as quick as FFmpeg's own pick (one per CPU thread), but a new crop size
+        # re-sets the scaler in ~2 ms instead of ~7
+        chain.append(("scale", f"{size[0]}:{size[1]}:flags=bilinear:threads=4{colour}"))
         chain.append(("format", self.pix_fmt))
+        crop = None
         for name, arg in chain:
             nxt = g.add(name, arg) if arg else g.add(name)
+            if name == "crop":
+                crop = nxt
             node.link_to(nxt)
             node = nxt
         sink = g.add("buffersink")
         node.link_to(sink)
         g.configure()
-        return g
+        return g, crop
 
 
-ROW_BYTES = {"bgra": 4, "bgr24": 3, "nv12": 1}      # bytes per pixel in a row of each plane
+ROW_BYTES = {"bgra": 4, "bgr24": 3, "nv12": 1, "gray": 1}   # bytes per pixel in a row of each plane
 
 
 def planes(frame):

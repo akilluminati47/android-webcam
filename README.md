@@ -13,7 +13,7 @@
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-7fff7f?style=flat-square">
   <img alt="Windows 10/11" src="https://img.shields.io/badge/PC-Windows%2010%20%2F%2011-7fffff?style=flat-square">
   <img alt="Android 10+" src="https://img.shields.io/badge/phone-Android%2010%2B-7fff7f?style=flat-square">
-  <img alt="Up to 120 fps" src="https://img.shields.io/badge/up%20to-120%20fps-ff7f7f?style=flat-square">
+  <img alt="True fps, up to 120" src="https://img.shields.io/badge/true%20fps-up%20to%20120-ff7f7f?style=flat-square">
 </p>
 
 <p align="center">
@@ -25,15 +25,24 @@
 
 ---
 
+- **Phone as webcam.** Android to Windows. One USB cable.
+- **True fps.** Tap-in. Up to 120 in good light.
 - **Raw picture.** No filters. No effects. All views.
-- **Up to 120 fps.** Tap-in. Needs good light.
-- **True fps shown.** What arrives, not what was asked.
-- **In sync.** Never falls behind. Busy PC? It skips to live.
-- **A real camera.** Discord, OBS, Zoom, browsers. All at once. Windows driver.
-- **Pan, zoom, mirror.** From PC or phone. Apps get that crop.
-- **Profiles.** Switch them on the PC or the phone.
-- **Shade.** Double-tap. Shade activates. Double-tap fast wake.
-- **Private.** Cable only. No accounts. No telemetry. Free. For everyone. Forever.
+- **A real camera.** A Windows driver. Like any webcam.
+- **Every app.** Discord, OBS, Zoom... all at once.
+- **One install.** PC app, phone app, camera. One go.
+- **Plug and go.** Plug it in. It streams by itself.
+- **Every mode.** Every size and fps your phone has.
+- **Any lens.** Front or back. Any lens it shares.
+- **Pan, zoom, mirror.** PC or phone. Apps get that crop.
+- **Profiles.** Saved setups. Pick on PC or phone.
+- **Live preview.** Hover the taskbar. It plays live.
+- **In sync.** Never falls behind. If the PC is busy, it skips to live.
+- **Follow.** Keeps you in the frame as you move. Tap FOLLOW to start.
+- **Shade.** Double-tap. Shade activates. Double-tap for a fast wake.
+- **Tray.** Starts with Windows. Waits in the tray. If you want it.
+- **Second life.** Old phone, new webcam. Keeps one more out of the heap.
+- **Private.** No accounts. No telemetry. Free. For everyone. Forever.
 
 ## Get it
 
@@ -83,6 +92,7 @@ Other phones show their own modes. **60 and 120 need good light**; in a dim room
 | Click the profile name | switch profile |
 | Right-click a profile name | save, rename, delete |
 | MIRROR (bottom line) | mirror |
+| FOLLOW (bottom line) | keep people in frame (pan or zoom ends it) |
 | F / F11 | fullscreen |
 | 1-9 | profiles |
 | Esc | close a menu |
@@ -95,6 +105,7 @@ Other phones show their own modes. **60 and 120 need good light**; in a dim room
 | Pinch | zoom |
 | Drag when zoomed | pan |
 | Hold | reset view |
+| Tap FOLLOW | keep people in frame (with the PC) |
 | Tap | controls |
 | Tap the profile name | switch profile |
 | Hold a profile name | save, rename, delete |

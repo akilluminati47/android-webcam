@@ -565,15 +565,16 @@ def app_version():
         return re.search(r'^VERSION = "([\d.]+)"', f.read(), re.M).group(1)
 
 
-# what it is, as on the page (index.html "What it is")
-FEATURES = [
-    "**Phone as webcam.** Android phone, Windows PC, one USB cable.",
-    "**Up to 120 fps.** Tap-in. Needs good light.",
-    "**Raw picture.** No filters. No effects. All views.",
-    "**A real camera.** Discord, OBS, Zoom, browsers. All at once. Windows driver.",
-    "**Shade.** Double-tap. Shade activates. Double-tap fast wake.",
-    "**Private.** Cable only. No accounts. No telemetry. Free. For everyone. Forever.",
-]
+# Discord's bullets are the page's "What it is" facts, word for word, minus these (the user's pick)
+EMBED_SKIP = ("Follow", "Shade")
+
+
+def page_facts(page):
+    """The page's facts as "**Title.** Blurb." lines, in page order."""
+    from html import unescape
+    facts = re.search(r'<dl class="facts">(.*?)</dl>', page, re.S).group(1)
+    return [f"**{unescape(t)}.** {unescape(d)}" for t, d in re.findall(r"<dt>(.*?)</dt><dd>(.*?)</dd>", facts)
+            if unescape(t) not in EMBED_SKIP]
 
 
 def discord_embed(docs):
@@ -593,7 +594,7 @@ def discord_embed(docs):
         {"type": 10, "content": "Your Android phone as a webcam on Windows, over USB. Tap-in."},
         {"type": 12, "items": [{"media": {"url": gif}, "description": alt.split(": ", 1)[-1]}]},
         {"type": 10, "content": "# What it is"},
-        {"type": 10, "content": "\n".join("- " + line for line in FEATURES)},
+        {"type": 10, "content": "\n".join("- " + line for line in page_facts(page))},
         {"type": 1, "components": [
             button("Download for Windows", site + "download/uAndroid-Webcam-Setup.exe"),
             button("Phone app", site + "download/android-webcam.apk"),

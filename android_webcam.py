@@ -44,8 +44,13 @@ try:    # close to the system tray
 except Exception:
     pystray = None
 
+try:    # FOLLOW: Windows' face detection keeps people in frame
+    import follow
+except Exception:
+    follow = None
+
 APP = "uAndroid Webcam"
-VERSION = "1.3.2"           # the one version: the app, the phone app and the setup (both build scripts read it)
+VERSION = "1.4.0"           # the one version: the app, the phone app and the setup (both build scripts read it)
 # RES holds bundled assets; DATA the user's profiles and settings: %LOCALAPPDATA%\uAndroid Webcam
 # for the installed app (updates and uninstalls leave it alone), next to the script from source.
 FROZEN = getattr(sys, "frozen", False)
@@ -556,6 +561,12 @@ class WebcamApp(tk.Tk):
         self.pan_x = 0.0        # in source-frame pixels
         self.pan_y = 0.0
         self.mirror = False
+        self.follow = False     # FOLLOW: the view keeps the people in frame (drives zoom and pan)
+        self._follow = follow.Follow(self._follow_grab, self._follow_gray) if follow else None
+        self._gray = media.Renderer("gray")     # the follow thread's own
+        self._follow_sent = 0.0     # when the phone last got the followed view
+        self._follow_zoom = None    # the zoom text the overlay last showed while following
+        self._follow_painted = 0.0
         self.status = "idle"
         self.measured_fps = 0.0
         self._size = (1920, 1080)   # the canvas: what OBS gets (the selected resolution)
@@ -635,7 +646,7 @@ class WebcamApp(tk.Tk):
 
     # ================= viewer + overlay =================
     def _build(self):
-        c = self.canvas = tk.Canvas(self, bg=BG, highlightthickness=0, cursor="fleur")
+        c = self.canvas = tk.Canvas(self, bg=BG, highlightthickness=0, cursor="hand2")     # see _cursor
         c.pack(fill="both", expand=True)
         self.img_item = c.create_image(0, 0, anchor="center")
 
@@ -654,13 +665,14 @@ class WebcamApp(tk.Tk):
 
         # overlay: bottom line of clickable "chips"
         self.left_chips = ["run", "cam", "aspect", "res", "fps", "zoom"]
-        self.right_chips = ["menu", "mirror", "profile"]     # laid out right-to-left
+        self.right_chips = ["menu", "mirror", "follow", "profile"]     # laid out right-to-left
         actions = {
             "run": lambda e: self.toggle_run(),
             "cam": self._menu_cam, "aspect": self._menu_aspect, "res": self._menu_res, "fps": self._menu_fps,
             "zoom": self._menu_zoom,
             "profile": self._menu_profile,
             "mirror": lambda e: self.toggle_mirror(),
+            "follow": lambda e: self.toggle_follow(),
             "menu": lambda e: self.toggle_drawer(),
         }
         def chip_click(fn):
@@ -716,7 +728,8 @@ class WebcamApp(tk.Tk):
         def check(text, var, cmd):
             tk.Checkbutton(d, text=text, variable=var, command=cmd, font=(FONT_UI, 10), fg="#aaaaaa",
                            bg=DRAWER_BG, selectcolor="#1c1c1c", activebackground=DRAWER_BG,
-                           activeforeground="#ffffff", bd=0, highlightthickness=0).pack(anchor="w", padx=10)
+                           activeforeground="#ffffff", bd=0, highlightthickness=0,
+                           cursor="hand2").pack(anchor="w", padx=10)
 
         head("PROFILE")
         row = tk.Frame(d, bg=DRAWER_BG)
@@ -726,7 +739,7 @@ class WebcamApp(tk.Tk):
         ent.pack(side="left")
         ent.bind("<Return>", lambda e: self.save_profile())
         button(row, "SAVE", self.save_profile).pack(side="left", padx=6)
-        note("Saves camera, resolution, fps, pan/zoom and mirror under this name.")
+        note("Saves camera, resolution, fps, pan/zoom, mirror and follow under this name.")
 
         head("CAMERA")
         row = tk.Frame(d, bg=DRAWER_BG)
@@ -870,6 +883,7 @@ class WebcamApp(tk.Tk):
             "zoom": (f"{self.zoom:.2f}x", DIM if self.zoom > 1.0 else OFF),
             "profile": (self.profile, DIM),
             "mirror": ("MIRROR", INK if self.mirror else OFF),
+            "follow": ("FOLLOW", INK if self.follow else OFF),
             "menu": ("MENU", INK if self.drawer_open else DIM),
         }
         for name, (text, colour) in vals.items():
@@ -885,7 +899,31 @@ class WebcamApp(tk.Tk):
         c.itemconfigure("hud", state="normal" if self._hud_on else "hidden")
         if not (self._hud_on and self.running and self.zoom > 1.0):
             c.itemconfigure("map", state="hidden")
+        self._cursor()
         self._layout()
+
+    def _cursor(self):
+        """The pointer says what a click does where it is: a hand on the chips and on the idle
+        screen (a click starts the camera), the move arrows only where dragging pans the picture
+        (zoomed in, or a window narrower than the source), else the plain arrow. Hidden with the
+        overlay."""
+        if not self._hud_on:
+            want = "none"
+        elif self._drag and self._drag[4] and self._can_pan():
+            want = "fleur"          # mid-drag, passing over a chip
+        elif self._hover or not self.running:
+            want = "hand2"
+        elif self._can_pan():
+            want = "fleur"
+        else:
+            want = "arrow"
+        if self.canvas.cget("cursor") != want:
+            self.canvas.configure(cursor=want)
+
+    def _can_pan(self):
+        sw, sh = self._src
+        cw, ch = self._window(sw, sh)
+        return cw < sw - 1 or ch < sh - 1
 
     def _layout(self):
         c = self.canvas
@@ -908,7 +946,7 @@ class WebcamApp(tk.Tk):
         self._trim_status((fb[0] if fb and fb[2] - fb[0] > 2 else right - 14) - 12 - tx)
 
         # the chip bar: when the window is too narrow for all of them, the least needed drop out
-        # (zoom, fps, size, shape, profile, mirror, camera); START/STOP and MENU always stay
+        # (zoom, fps, size, shape, profile, follow, mirror, camera); START/STOP and MENU always stay
         y = H - BAR_H // 2
         widths = {}
         for name in self.left_chips + self.right_chips:
@@ -920,7 +958,7 @@ class WebcamApp(tk.Tk):
         def room():
             return 28 + sum(widths[n] + 20 for n in left + right_side) - 20
 
-        for name in ("zoom", "fps", "res", "aspect", "profile", "mirror", "cam"):
+        for name in ("zoom", "fps", "res", "aspect", "profile", "follow", "mirror", "cam"):
             if room() <= right:
                 break
             (left if name in left else right_side).remove(name)
@@ -968,8 +1006,7 @@ class WebcamApp(tk.Tk):
         self._hide_id = self.after(HUD_HIDE_MS, self._sleep)
         if not self._hud_on:
             self._hud_on = True
-            self.canvas.configure(cursor="fleur")
-            self._paint()
+            self._paint()           # the pointer comes back with it (_cursor)
 
     def _sleep(self):
         self._hide_id = None
@@ -977,8 +1014,7 @@ class WebcamApp(tk.Tk):
         if not self.running or self.drawer_open or self._hover or self._drag:
             return
         self._hud_on = False
-        self.canvas.configure(cursor="none")
-        self._paint()
+        self._paint()               # and hides the pointer
 
     def set_status(self, text):
         self.status = text
@@ -1190,7 +1226,12 @@ class WebcamApp(tk.Tk):
 
     def set_zoom(self, z):
         """Cheap on purpose, so dragging and key repeat stay smooth: the picture follows at
-        once (the capture thread reads self.zoom); the phone and the overlay catch up 30x a second."""
+        once (the capture thread reads self.zoom); the phone and the overlay catch up 30x a second.
+        Zooming by hand ends FOLLOW, from the zoom it had."""
+        if self.follow:
+            self._set_follow(False)
+            self._push_view()
+            self._paint()
         z = max(1.0, min(4.0, round(z, 2)))
         if z == self.zoom:
             return
@@ -1489,6 +1530,10 @@ class WebcamApp(tk.Tk):
     def _drag_move(self, e):
         if not self._drag:
             return
+        if self.follow:     # a hand on the view ends FOLLOW; the drag starts from where it was
+            self._set_follow(False)
+            self._drag = (e.x, e.y, self.pan_x, self.pan_y, True)
+            self._paint()
         sx, sy, px, py, _ = self._drag
         self._drag = (sx, sy, px, py, True)
         # preview pixels -> source pixels, so the picture follows the pointer
@@ -1503,6 +1548,7 @@ class WebcamApp(tk.Tk):
 
     def _release(self, e):
         drag, self._drag = self._drag, None
+        self._cursor()
         if drag and not drag[4] and not self.running:
             self._user_start()      # a plain click on the idle screen starts capture
 
@@ -1517,6 +1563,7 @@ class WebcamApp(tk.Tk):
         self.pan_y = max(-my, min(my, self.pan_y))
 
     def reset_view(self):
+        self._set_follow(False)
         self.zoom, self.pan_x, self.pan_y = 1.0, 0.0, 0.0
         self._show_zoom()
         self._push_view()
@@ -1526,6 +1573,84 @@ class WebcamApp(tk.Tk):
         self.mirror = not self.mirror
         self._push_view()
         self._paint()
+
+    def toggle_follow(self):
+        if self._follow is None:
+            self.set_status("FOLLOW needs Windows 10 or later")
+            return
+        self._set_follow(not self.follow)
+        self._push_view()
+        self._paint()
+
+    def _set_follow(self, on):
+        """FOLLOW on: the view eases from where it is to the people in front of the camera.
+        Off: the view stays where FOLLOW left it (pan and zoom by hand from there)."""
+        if self._follow is None or on == self.follow:
+            return
+        if on:
+            sw, sh = self._src
+            cx, cy = 0.5 - self.pan_x / sw, 0.5 - self.pan_y / sh
+            self._follow.canvas = self._size
+            self._follow.start(self.zoom, 1 - cx if self.mirror else cx, cy)
+            self.follow = True
+            self._follow_zoom = None
+        else:
+            self._take_followed_view()
+            self.follow = False
+            self._follow.stop()
+
+    def _take_followed_view(self):
+        """The followed framing becomes the view's own zoom and pan."""
+        sw, sh = self._src
+        z, px, py = self._view_now(sw, sh)
+        self.zoom = max(1.0, min(4.0, z))
+        self.pan_x, self.pan_y = px, py
+        self._clamp_pan()
+
+    def _follow_tick(self):
+        """UI thread, every tick while FOLLOW is on: the overlay and the phone see the framing
+        (the cameras and the preview read it straight from the follower on every frame)."""
+        f = self._follow
+        if f.error:
+            err, f.error = f.error, None
+            self._set_follow(False)
+            self.set_status(f"FOLLOW off: {err}")
+            self._push_view()
+            self._paint()
+            return
+        self._take_followed_view()
+        now = time.time()
+        if now - self._follow_sent >= 0.033:
+            self._follow_sent = now
+            self._push_view()
+        shown = f"{self.zoom:.2f}"
+        if shown != self._follow_zoom and now - self._follow_painted >= 0.066:    # the zoom chip, 15x a second
+            self._follow_zoom = shown
+            self._follow_painted = now
+            self._show_zoom()
+            self._paint()
+
+    def _follow_grab(self):
+        """The follow thread's picture: the newest one, while running."""
+        with self.lock:
+            return self._src_frame if self.running else None
+
+    def _follow_gray(self, frame, rot, w, h):
+        """Follow thread: the whole upright picture, unmirrored, small and grey."""
+        sw, sh = media.upright(frame.width, frame.height, rot)
+        return bytes(media.planes(self._gray.render(frame, rot, False, (0, 0, sw & ~1, sh & ~1), (w, h)))[0])
+
+    def _view_now(self, w, h):
+        """(zoom, pan_x, pan_y) for a w*h upright source: FOLLOW's framing at this moment, or the
+        view set by hand. Any thread."""
+        f = self._follow
+        if self.follow and f is not None:
+            f.canvas = self._size
+            z, cx, cy = f.view()
+            if self.mirror:
+                cx = 1 - cx
+            return z, (0.5 - cx) * w, (0.5 - cy) * h
+        return self.zoom, self.pan_x, self.pan_y
 
     def _phone_options_changed(self):
         """Settings the phone app carries out. Light: keep its camera light (Android's green dot)
@@ -1537,20 +1662,28 @@ class WebcamApp(tk.Tk):
             link.send_options(self.phone_light.get(), self.phone_autoclose.get())
 
     def _push_view(self):
-        """Pan/zoom/mirror changed here: the phone shows the same crop."""
+        """Pan/zoom/mirror/follow changed here: the phone shows the same crop."""
         link = self._phone
         if link is not None and link.alive:
             sw, sh = self._src
-            link.send_view(self.zoom, self.pan_x / sw, self.pan_y / sh, self.mirror)
+            link.send_view(self.zoom, self.pan_x / sw, self.pan_y / sh, self.mirror, self.follow)
 
     def _take_phone_view(self, v):
-        """Pan/zoom/mirror changed on the phone (pinch, drag, double-tap)."""
+        """Pan/zoom/mirror/follow changed on the phone (pinch, drag, double-tap, a chip). While
+        following, the phone's zoom and pan are only the framing it was sent; a pinch or drag
+        there ends FOLLOW and its view counts (a phone app without FOLLOW never sends "f")."""
         sw, sh = self._src
-        self.zoom = max(1.0, min(4.0, float(v.get("z", 1.0))))
-        self.pan_x = float(v.get("px", 0.0)) * sw
-        self.pan_y = float(v.get("py", 0.0)) * sh
         self.mirror = bool(v.get("m", False))
-        self._clamp_pan()
+        want = bool(v.get("f", False))
+        if not (self.follow and want):
+            if self.follow:
+                self._set_follow(False)
+            self.zoom = max(1.0, min(4.0, float(v.get("z", 1.0))))
+            self.pan_x = float(v.get("px", 0.0)) * sw
+            self.pan_y = float(v.get("py", 0.0)) * sh
+            self._clamp_pan()
+            self._set_follow(want)
+        self._show_zoom()
         self._wake()
         self._paint()
 
@@ -1575,7 +1708,8 @@ class WebcamApp(tk.Tk):
 
     def _view_box(self, w, h, aspect=None):
         """The canvas window (x, y, w, h) in an upright w*h source, moved by the pan."""
-        return media.crop_box(w, h, self._size[0], self._size[1], self.zoom, self.pan_x, self.pan_y, aspect)
+        z, px, py = self._view_now(w, h)
+        return media.crop_box(w, h, self._size[0], self._size[1], z, px, py, aspect)
 
     # ================= keys =================
     def _bind_keys(self):
@@ -1647,7 +1781,7 @@ class WebcamApp(tk.Tk):
     # ================= profiles / settings =================
     def _profile_data(self):
         return {"cam": self.cam_index, "res": self.res, "fps": self.fps, "zoom": self.zoom,
-                "pan_x": self.pan_x, "pan_y": self.pan_y, "mirror": self.mirror}
+                "pan_x": self.pan_x, "pan_y": self.pan_y, "mirror": self.mirror, "follow": self.follow}
 
     def save_profile(self):
         name = self.profile_name.get().strip() or "default"
@@ -1672,10 +1806,12 @@ class WebcamApp(tk.Tk):
         self.cam_index = cam if cam.startswith(("phone:", "cam:")) else "phone:"
         self.res = p.get("res", "1280x960") if "x" in str(p.get("res", "")) else "1280x960"
         self.fps = int(p.get("fps", 60))
+        self._set_follow(False)
         self.zoom = max(1.0, min(4.0, float(p.get("zoom", 1.0))))
         self.pan_x = float(p.get("pan_x", 0.0))
         self.pan_y = float(p.get("pan_y", 0.0))
         self.mirror = bool(p.get("mirror", False))
+        self._set_follow(bool(p.get("follow", False)))
         self.profile = name
         self.profile_name.set(name)
         if quiet:
@@ -2136,6 +2272,8 @@ class WebcamApp(tk.Tk):
             return
         if not self._sync_phone():
             return
+        if self.follow:
+            self._follow_tick()
         cap = self.cap
         if self._phone is None and cap is not None and not cap.alive:
             err = cap.error or "camera stopped"

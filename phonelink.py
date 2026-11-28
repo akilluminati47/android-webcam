@@ -398,8 +398,9 @@ class PhoneLink:
         autoclose: quit the phone app when the PC side goes away."""
         self._send(b"O", {"light": bool(light), "autoclose": bool(autoclose)})
 
-    def send_view(self, zoom, px, py, mirror):
-        self._send(b"S", {"z": float(zoom), "px": float(px), "py": float(py), "m": bool(mirror)})
+    def send_view(self, zoom, px, py, mirror, follow=False):
+        self._send(b"S", {"z": float(zoom), "px": float(px), "py": float(py), "m": bool(mirror),
+                          "f": bool(follow)})
 
     def send_profiles(self, names, current):
         """The PC's profiles, for the phone's profile chip and list."""

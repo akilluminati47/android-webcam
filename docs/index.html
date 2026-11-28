@@ -17,7 +17,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="uAndroid Webcam">
 <meta property="og:title" content="uAndroid Webcam">
-<meta property="og:description" content="Your Android phone as a webcam on Windows, over USB.&#10;Free, up to 120 fps, tap-in.">
+<meta property="og:description" content="Your Android phone as a webcam on Windows, over USB.&#10;Free, true fps up to 120, tap-in.">
 <meta property="og:url" content="https://uandroid-webcam.pages.dev/">
 <meta property="og:image" content="https://uandroid-webcam.pages.dev/og.gif?v=20261112">
 <meta property="og:image:type" content="image/gif">
@@ -29,17 +29,17 @@
 <meta name="twitter:image" content="https://uandroid-webcam.pages.dev/og.gif?v=20261112">
 <meta name="twitter:image:alt" content="uAndroid Webcam: the camera takes a picture, then its droid slides up and blinks twice.">
 <!-- Discord's Component Embed (written by make_site.py) -->
-<script id="discord:component-embed" type="application/json">{"component":{"type":17,"accent_color":4500223,"components":[{"type":10,"content":"# [uAndroid Webcam](https://uandroid-webcam.pages.dev/)"},{"type":10,"content":"Your Android phone as a webcam on Windows, over USB. Tap-in."},{"type":12,"items":[{"media":{"url":"https://uandroid-webcam.pages.dev/og.gif?v=20261112"},"description":"the camera takes a picture, then its droid slides up and blinks twice."}]},{"type":10,"content":"# What it is"},{"type":10,"content":"- **Phone as webcam.** Android phone, Windows PC, one USB cable.\n- **Up to 120 fps.** Tap-in. Needs good light.\n- **Raw picture.** No filters. No effects. All views.\n- **A real camera.** Discord, OBS, Zoom, browsers. All at once. Windows driver.\n- **Shade.** Double-tap. Shade activates. Double-tap fast wake.\n- **Private.** Cable only. No accounts. No telemetry. Free. For everyone. Forever."},{"type":1,"components":[{"type":2,"style":5,"label":"Download for Windows","url":"https://uandroid-webcam.pages.dev/download/uAndroid-Webcam-Setup.exe"},{"type":2,"style":5,"label":"Phone app","url":"https://uandroid-webcam.pages.dev/download/android-webcam.apk"},{"type":2,"style":5,"label":"Website","url":"https://uandroid-webcam.pages.dev/"},{"type":2,"style":5,"label":"Source","url":"https://gitlab.com/akilluminati247/uandroid-webcam"},{"type":2,"style":5,"label":"guns.lol","url":"https://guns.lol/akilluminati47"}]},{"type":10,"content":"Version 1.3.2. Same in the Windows app, phone app and setup."}]}}</script>
+<script id="discord:component-embed" type="application/json">{"component":{"type":17,"accent_color":4500223,"components":[{"type":10,"content":"# [uAndroid Webcam](https://uandroid-webcam.pages.dev/)"},{"type":10,"content":"Your Android phone as a webcam on Windows, over USB. Tap-in."},{"type":12,"items":[{"media":{"url":"https://uandroid-webcam.pages.dev/og.gif?v=20261112"},"description":"the camera takes a picture, then its droid slides up and blinks twice."}]},{"type":10,"content":"# What it is"},{"type":10,"content":"- **Phone as webcam.** Android to Windows. One USB cable.\n- **True fps.** Tap-in. Up to 120 in good light.\n- **Raw picture.** No filters. No effects. All views.\n- **A real camera.** A Windows driver. Like any webcam.\n- **Every app.** Discord, OBS, Zoom... all at once.\n- **One install.** PC app, phone app, camera. One go.\n- **Plug and go.** Plug it in. It streams by itself.\n- **Every mode.** Every size and fps your phone has.\n- **Any lens.** Front or back. Any lens it shares.\n- **Pan, zoom, mirror.** PC or phone. Apps get that crop.\n- **Profiles.** Saved setups. Pick on PC or phone.\n- **Live preview.** Hover the taskbar. It plays live.\n- **In sync.** Never falls behind. If the PC is busy, it skips to live.\n- **Tray.** Starts with Windows. Waits in the tray. If you want it.\n- **Second life.** Old phone, new webcam. Keeps one more out of the heap.\n- **Private.** No accounts. No telemetry. Free. For everyone. Forever."},{"type":1,"components":[{"type":2,"style":5,"label":"Download for Windows","url":"https://uandroid-webcam.pages.dev/download/uAndroid-Webcam-Setup.exe"},{"type":2,"style":5,"label":"Phone app","url":"https://uandroid-webcam.pages.dev/download/android-webcam.apk"},{"type":2,"style":5,"label":"Website","url":"https://uandroid-webcam.pages.dev/"},{"type":2,"style":5,"label":"Source","url":"https://gitlab.com/akilluminati247/uandroid-webcam"},{"type":2,"style":5,"label":"guns.lol","url":"https://guns.lol/akilluminati47"}]},{"type":10,"content":"Version 1.4.0. Same in the Windows app, phone app and setup."}]}}</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "uAndroid Webcam",
-  "description": "Your Android phone as a webcam on Windows, over USB. Free, up to 120 fps, tap-in.",
+  "description": "Your Android phone as a webcam on Windows, over USB. Free, true fps up to 120, tap-in.",
   "url": "https://uandroid-webcam.pages.dev/",
   "image": "https://uandroid-webcam.pages.dev/og.png",
   "downloadUrl": "https://uandroid-webcam.pages.dev/download/uAndroid-Webcam-Setup.exe",
-  "softwareVersion": "1.3.2",
+  "softwareVersion": "1.4.0",
   "applicationCategory": "MultimediaApplication",
   "operatingSystem": "Windows 10, Windows 11, Android 10+",
   "license": "https://opensource.org/licenses/MIT",
@@ -184,10 +184,13 @@ h2 {
 }
 .facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: 1.6rem clamp(1.5rem, 4vw, 3.5rem);
   margin: 0;
 }
+/* 18 facts: 3, 2 or 1 per row, never one alone. Every blurb gets the same line length at every size,
+   so the 32-34 character ones stay on 1 line and the 53-56 ones on 2, a whole row at a time */
+.facts dd { max-width: 18rem; }
 dt { font-weight: 600; font-size: 1.12rem; color: var(--deep); }
 dd { margin: 0.15rem 0 0; }
 
@@ -317,12 +320,24 @@ footer .ver { color: var(--ink); }
   <section>
     <h2>What it is</h2>
     <dl class="facts">
-      <div><dt>Phone as webcam</dt><dd>Android phone, Windows PC, one USB cable.</dd></div>
-      <div><dt>Up to 120 fps</dt><dd>Tap-in. Needs good light.</dd></div>
+      <div><dt>Phone as webcam</dt><dd>Android to Windows. One USB cable.</dd></div>
+      <div><dt>True fps</dt><dd>Tap-in. Up to 120 in good light.</dd></div>
       <div><dt>Raw picture</dt><dd>No filters. No effects. All views.</dd></div>
-      <div><dt>A real camera</dt><dd>Discord, OBS, Zoom, browsers. All at once. Windows driver.</dd></div>
-      <div><dt>Shade</dt><dd>Double-tap. Shade activates. Double-tap fast wake.</dd></div>
-      <div><dt>Private</dt><dd>Cable only. No accounts. No telemetry. Free. For everyone. Forever.</dd></div>
+      <div><dt>A real camera</dt><dd>A Windows driver. Like any webcam.</dd></div>
+      <div><dt>Every app</dt><dd>Discord, OBS, Zoom... all at once.</dd></div>
+      <div><dt>One install</dt><dd>PC app, phone app, camera. One go.</dd></div>
+      <div><dt>Plug and go</dt><dd>Plug it in. It streams by itself.</dd></div>
+      <div><dt>Every mode</dt><dd>Every size and fps your phone has.</dd></div>
+      <div><dt>Any lens</dt><dd>Front or back. Any lens it shares.</dd></div>
+      <div><dt>Pan, zoom, mirror</dt><dd>PC or phone. Apps get that crop.</dd></div>
+      <div><dt>Profiles</dt><dd>Saved setups. Pick on PC or phone.</dd></div>
+      <div><dt>Live preview</dt><dd>Hover the taskbar. It plays live.</dd></div>
+      <div><dt>In sync</dt><dd>Never falls behind. If the PC is busy, it skips to live.</dd></div>
+      <div><dt>Follow</dt><dd>Keeps you in the frame as you move. Tap FOLLOW to start.</dd></div>
+      <div><dt>Shade</dt><dd>Double-tap. Shade activates. Double-tap for a fast wake.</dd></div>
+      <div><dt>Tray</dt><dd>Starts with Windows. Waits in the tray. If you want it.</dd></div>
+      <div><dt>Second life</dt><dd>Old phone, new webcam. Keeps one more out of the heap.</dd></div>
+      <div><dt>Private</dt><dd>No accounts. No telemetry. Free. For everyone. Forever.</dd></div>
     </dl>
   </section>
 
@@ -354,6 +369,7 @@ footer .ver { color: var(--ink); }
         <div><dt>Zoom</dt><dd>Wheel, arrow keys, or pinch the phone.</dd></div>
         <div><dt>Pan</dt><dd>Drag when zoomed.</dd></div>
         <div><dt>Reset</dt><dd>Double-click. On the phone, hold.</dd></div>
+        <div><dt>Follow</dt><dd>FOLLOW, on the PC or the phone. Pan or zoom to stop.</dd></div>
     </dl>
   </section>
 </main>
@@ -366,7 +382,7 @@ footer .ver { color: var(--ink); }
       Made by <a href="https://guns.lol/akilluminati47">akilluminati47</a>.
       Android is a trademark of Google LLC. The Android robot is reproduced or modified from work created and
       shared by Google, used under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p>
-    <p class="ver">Version 1.3.2: the same in the Windows app, the phone app and the setup.</p>
+    <p class="ver">Version 1.4.0: the same in the Windows app, the phone app and the setup.</p>
   </div>
 </footer>
 

@@ -112,7 +112,7 @@
       // the installer
       '<div class="win inst" id="d-setup" data-page="welcome">' + bar(ICON, "uAndroid Webcam Setup") + '<div class="body">' +
         '<div class="pg pg-welcome"><img class="ic" src="icon.png" alt=""><h3>Install uAndroid Webcam</h3>' +
-          '<p class="txt state">Not installed yet. This installs version 1.3.2.</p>' +
+          '<p class="txt state">Not installed yet. This installs version 1.4.0.</p>' +
           '<p class="txt guide">' + SETUP_GUIDE + "</p>" +
           '<span class="btn96 def" id="d-install" style="left:320px">Install</span>' +
           '<span class="btn96" style="left:424px">Cancel</span></div>' +
@@ -122,7 +122,7 @@
         '<div class="pg pg-finished"><svg class="ic tick" viewBox="0 0 48 48"><circle class="anim" cx="24" cy="24" r="22.5" ' +
           'stroke="#2ea043" stroke-width="3.5" fill="none" transform="rotate(-90 24 24)"/><path class="anim" d="M14 25l7 7 13-14" ' +
           'stroke="#2ea043" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-          "<h3>uAndroid Webcam 1.3.2 is installed</h3>" +
+          "<h3>uAndroid Webcam 1.4.0 is installed</h3>" +
           '<p class="txt" style="top:74px">Next: MENU > INSTALL PHONE APP, then MENU > INSTALL CAMERA.\n\nPick what to add, then Finish.</p>' +
           '<span class="chk" style="top:146px"><b></b>Desktop shortcut</span>' +
           '<span class="chk" style="top:174px"><b></b>Start menu entry</span>' +
