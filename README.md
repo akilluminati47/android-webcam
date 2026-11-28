@@ -36,8 +36,8 @@
 - **Profiles.** Saved setups. Pick on PC or phone.
 - **Pan, zoom, mirror.** PC or phone. Apps get that crop.
 - **Follow.** Tap FOLLOW. It keeps you in frame.
-- **Shade.** Double-tap to shade. Again: wake.
-- **Tray.** Starts with Windows. Waits in the tray. If you want it.
+- **Shade.** Auto, or double-tap on the phone.
+- **Tray.** Starts with Windows. Waits in the tray. MENU > SETTINGS.
 - **Second life.** Old phone, new webcam. Keeps one more out of the heap.
 - **Private.** No accounts. No telemetry. Free. For everyone. Forever.
 
