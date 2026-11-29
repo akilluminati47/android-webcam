@@ -1817,14 +1817,13 @@ class WebcamApp(tk.Tk):
         self.cam_index = cam if cam.startswith(("phone:", "cam:")) else "phone:"
         self.res = p.get("res", "1280x960") if "x" in str(p.get("res", "")) else "1280x960"
         self.fps = int(p.get("fps", 60))
-        # a profile's MIRROR and FOLLOW win over the remembered ones; one saved before FOLLOW leaves it be
-        following = self.follow
+        # a profile's MIRROR and FOLLOW win over the remembered ones (saved before FOLLOW existed: off)
         self._set_follow(False, remember=False)
         self.zoom = max(1.0, min(4.0, float(p.get("zoom", 1.0))))
         self.pan_x = float(p.get("pan_x", 0.0))
         self.pan_y = float(p.get("pan_y", 0.0))
-        self.mirror = bool(p.get("mirror", self.mirror))
-        self._set_follow(bool(p.get("follow", following)), remember=False)
+        self.mirror = bool(p.get("mirror", False))
+        self._set_follow(bool(p.get("follow", False)), remember=False)
         self.profile = name
         self.profile_name.set(name)
         if quiet:
