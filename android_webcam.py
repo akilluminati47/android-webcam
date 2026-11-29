@@ -50,7 +50,7 @@ except Exception:
     follow = None
 
 APP = "uAndroid Webcam"
-VERSION = "1.4.0"           # the one version: the app, the phone app and the setup (both build scripts read it)
+VERSION = "1.4.1"           # the one version: the app, the phone app and the setup (both build scripts read it)
 # RES holds bundled assets; DATA the user's profiles and settings: %LOCALAPPDATA%\uAndroid Webcam
 # for the installed app (updates and uninstalls leave it alone), next to the script from source.
 FROZEN = getattr(sys, "frozen", False)
@@ -603,6 +603,10 @@ class WebcamApp(tk.Tk):
 
         last = self.settings.get("last_profile")      # auto-load last profile
         self._load_profile(last if last in self.profiles else "default", quiet=True)
+        if "mirror" in self.settings:                 # then MIRROR and FOLLOW as they were left
+            self.mirror = bool(self.settings["mirror"])
+        if "follow" in self.settings:
+            self._set_follow(bool(self.settings["follow"]), remember=False)
         try:        # opens in the middle of the main screen, already in the picture's shape
             self._size = self._res_tuple()
             self.geometry(self._centred())
@@ -1571,6 +1575,7 @@ class WebcamApp(tk.Tk):
 
     def toggle_mirror(self):
         self.mirror = not self.mirror
+        self._save_settings()
         self._push_view()
         self._paint()
 
@@ -1582,9 +1587,10 @@ class WebcamApp(tk.Tk):
         self._push_view()
         self._paint()
 
-    def _set_follow(self, on):
+    def _set_follow(self, on, remember=True):
         """FOLLOW on: the view eases from where it is to the people in front of the camera.
-        Off: the view stays where FOLLOW left it (pan and zoom by hand from there)."""
+        Off: the view stays where FOLLOW left it (pan and zoom by hand from there).
+        remember: the app opens with it next time (not for a profile load or an error)."""
         if self._follow is None or on == self.follow:
             return
         if on:
@@ -1598,6 +1604,8 @@ class WebcamApp(tk.Tk):
             self._take_followed_view()
             self.follow = False
             self._follow.stop()
+        if remember:
+            self._save_settings()
 
     def _take_followed_view(self):
         """The followed framing becomes the view's own zoom and pan."""
@@ -1613,7 +1621,7 @@ class WebcamApp(tk.Tk):
         f = self._follow
         if f.error:
             err, f.error = f.error, None
-            self._set_follow(False)
+            self._set_follow(False, remember=False)
             self.set_status(f"FOLLOW off: {err}")
             self._push_view()
             self._paint()
@@ -1673,7 +1681,10 @@ class WebcamApp(tk.Tk):
         following, the phone's zoom and pan are only the framing it was sent; a pinch or drag
         there ends FOLLOW and its view counts (a phone app without FOLLOW never sends "f")."""
         sw, sh = self._src
-        self.mirror = bool(v.get("m", False))
+        mirror = bool(v.get("m", False))
+        if mirror != self.mirror:
+            self.mirror = mirror
+            self._save_settings()
         want = bool(v.get("f", False))
         if not (self.follow and want):
             if self.follow:
@@ -1806,12 +1817,14 @@ class WebcamApp(tk.Tk):
         self.cam_index = cam if cam.startswith(("phone:", "cam:")) else "phone:"
         self.res = p.get("res", "1280x960") if "x" in str(p.get("res", "")) else "1280x960"
         self.fps = int(p.get("fps", 60))
-        self._set_follow(False)
+        # a profile's MIRROR and FOLLOW win over the remembered ones; one saved before FOLLOW leaves it be
+        following = self.follow
+        self._set_follow(False, remember=False)
         self.zoom = max(1.0, min(4.0, float(p.get("zoom", 1.0))))
         self.pan_x = float(p.get("pan_x", 0.0))
         self.pan_y = float(p.get("pan_y", 0.0))
-        self.mirror = bool(p.get("mirror", False))
-        self._set_follow(bool(p.get("follow", False)))
+        self.mirror = bool(p.get("mirror", self.mirror))
+        self._set_follow(bool(p.get("follow", following)), remember=False)
         self.profile = name
         self.profile_name.set(name)
         if quiet:
@@ -1834,7 +1847,8 @@ class WebcamApp(tk.Tk):
                                        "phone_autoclose": self.phone_autoclose.get(),
                                        "phone_light": self.phone_light.get(),
                                        "fit_strict": self.fit_strict.get(),
-                                       "last_profile": self.profile})
+                                       "last_profile": self.profile,
+                                       "mirror": self.mirror, "follow": self.follow})
         except Exception:
             pass
 
