@@ -86,6 +86,7 @@ body {
   overflow-wrap: break-word;
 }
 img, svg { max-width: 100%; height: auto; }
+img { -webkit-user-drag: none; }   /* pictures can't be dragged off (Firefox: site.js) */
 a { color: var(--water); text-underline-offset: 0.18em; }
 :focus-visible { outline: 3px solid var(--water); outline-offset: 3px; border-radius: 4px; }
 

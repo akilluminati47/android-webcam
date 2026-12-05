@@ -1,3 +1,8 @@
+// Pictures can't be dragged off the page, the demo's too (Chrome, Edge and Safari also stop it in the CSS).
+document.addEventListener("dragstart", function (e) {
+  if (e.target && e.target.nodeName === "IMG") e.preventDefault();
+});
+
 // The icon as a Lottie (hero.js, from make_site.py). Without the player the drawn pictures stay.
 (function () {
   var root = document.documentElement, L = window.lottie;
