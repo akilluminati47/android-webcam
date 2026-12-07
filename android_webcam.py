@@ -50,7 +50,7 @@ except Exception:
     follow = None
 
 APP = "uAndroid Webcam"
-VERSION = "1.4.2"           # the app and the setup (build_windows.py and make_site.py read it)
+VERSION = "1.4.3"           # the app and the setup (build_windows.py and make_site.py read it)
 # the phone app this release carries (prebuilt/android-webcam.apk; android/build.py reads it): it moves
 # with VERSION when the phone app changes, and stays when only the PC app did
 PHONE_VERSION = "1.4.1"
@@ -136,11 +136,15 @@ CYAN = "#7fffff"
 BLUE = "#44aaff"
 BAR_H = 40          # bottom overlay strip
 TOP_H = 34          # top overlay strip
-MIN_W, MIN_H = 360, 520     # smallest window: tall pictures can be narrow (the chip bar thins out),
-                            # 520 keeps the whole MENU drawer in view
+MIN_W, MIN_H = 360, 520     # smallest window: tall pictures can be narrow (the chip bar thins out);
+                            # the MENU drawer scrolls when it is taller than the window
 BEZEL = 46          # black bar above and below the picture, room for the overlay text
                     # (what the smallest window shows at 16:9)
 DRAWER_W = 280
+DRAWER_NOTCH = 60   # px the drawer's list scrolls per wheel notch
+PILL_W, PILL_MIN = 8, 32        # the drawer's scroll pill: width, shortest length
+PILL_STRIP, PILL_EDGE = 14, 4   # its strip over the list's right margin, its gap to the edges
+PILL_IDLE, PILL_LIT = "#4a4a4a", "#9a9a9a"
 HUD_HIDE_MS = 2500
 
 
@@ -188,13 +192,6 @@ def read_json(path):
 def write_json(path, data):
     with open(path, "w") as f:
         json.dump(data, f, indent=2)
-
-
-def mix(c1, c2, t):
-    """Colour between two '#rrggbb' colours (t = 0..1), for fades."""
-    a = [int(c1[i:i + 2], 16) for i in (1, 3, 5)]
-    b = [int(c2[i:i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(a, b))
 
 
 def set_window_icons(root, ico_path):
@@ -545,7 +542,6 @@ class WebcamApp(tk.Tk):
         self._chip_click = False
         self._zoom_var = None
         self._zoom_job = None
-        self._about_shown = None
         self._cam_outdated = False  # the installed Windows camera is older than the one this app carries
         self._phone_outdated = False    # so is the phone app (its hello names another version, or none)
         self._thumbs = None         # LiveThumbnails, once the window exists
@@ -716,9 +712,31 @@ class WebcamApp(tk.Tk):
         self._build_drawer()
 
     def _build_drawer(self):
-        """Slide-in panel on the right edge of the viewer (not a window)."""
-        d = self.drawer = tk.Frame(self, bg=DRAWER_BG, width=DRAWER_W)
-        d.pack_propagate(False)
+        """Slide-in panel on the right edge of the viewer (not a window). Its list scrolls when the
+        window is too short for all of it: the wheel anywhere over it, or the pill on its right edge."""
+        outer = self.drawer = tk.Frame(self, bg=DRAWER_BG, width=DRAWER_W)
+        outer.pack_propagate(False)
+        view = self._drawer_view = tk.Canvas(outer, bg=DRAWER_BG, highlightthickness=0, bd=0)
+        view.pack(fill="both", expand=True)
+        d = self._drawer_body = tk.Frame(view, bg=DRAWER_BG)
+        self._drawer_item = view.create_window(0, 0, window=d, anchor="nw", width=DRAWER_W)
+        self._drawer_y = 0.0        # how far the list is scrolled, px
+        self._drawer_to = 0.0       # where the wheel's glide is heading
+        self._drawer_glide = None
+        # the pill: drawn over the list's right margin, only while there is more than fits
+        p = self._pill = tk.Canvas(outer, bg=DRAWER_BG, highlightthickness=0, bd=0, width=PILL_STRIP,
+                                   cursor="hand2")
+        self._pill_item = p.create_image(PILL_STRIP - PILL_EDGE - PILL_W, 0, anchor="nw")
+        self._pill_box = (0, 0)     # the pill's top and height on the strip
+        self._pill_key = None       # (height, colour) of the pill picture
+        self._pill_photo = None
+        self._pill_hot = False      # the pointer is on the strip
+        self._pill_drag = None      # (pointer y, scroll) where a drag began
+        p.bind("<Enter>", lambda e: self._pill_hover(True))
+        p.bind("<Leave>", lambda e: self._pill_hover(False))
+        p.bind("<ButtonPress-1>", self._pill_press)
+        p.bind("<B1-Motion>", self._pill_move)
+        p.bind("<ButtonRelease-1>", self._pill_release)
         self.drawer_open = False
 
         def head(text):
@@ -788,15 +806,14 @@ class WebcamApp(tk.Tk):
         check("Phone light on while shaded", self.phone_light, self._phone_options_changed)
         check("Lower crop for 16:9 apps", self.crop_low, self._crop_low_changed)
 
-        # ABOUT folds away when the window is too short for it, and fades back in when there is room
+        # ABOUT: last in the list (scroll down to it in a short window)
         a = self.about = tk.Frame(d, bg=DRAWER_BG)
-        self._about_items = []
+        a.pack(fill="x", side="top", pady=(0, 12))
 
         def about_label(text, fg, font, pady=(0, 0)):
-            lab = tk.Label(a, text=text, font=font, fg=DRAWER_BG, bg=DRAWER_BG, justify="left", anchor="w",
+            lab = tk.Label(a, text=text, font=font, fg=fg, bg=DRAWER_BG, justify="left", anchor="w",
                            wraplength=DRAWER_W - 28)
             lab.pack(fill="x", padx=14, pady=pady)
-            self._about_items.append((lab, fg))
             return lab
 
         about_label("ABOUT", INK, (FONT_TITLE, -16), pady=(12, 3))
@@ -812,7 +829,16 @@ class WebcamApp(tk.Tk):
                 lab.configure(cursor="hand2")
                 lab.bind("<Button-1>", lambda e: webbrowser.open(SITE_URL))
             last = kind
-        d.bind("<Configure>", lambda e: self.after_idle(self._fit_about))
+        d.bind("<Configure>", lambda e: self._drawer_fit())
+        view.bind("<Configure>", lambda e: self._drawer_fit())
+        # the wheel over anything in the drawer scrolls the list (before a widget's own wheel binding)
+        self.bind_class("DrawerWheel", "<MouseWheel>", self._drawer_wheel)
+        self._wheel_tag(outer)
+
+    def _wheel_tag(self, w):
+        w.bindtags(("DrawerWheel",) + tuple(w.bindtags()))
+        for child in w.winfo_children():
+            self._wheel_tag(child)
 
     def _phone_lines(self):
         """[(text, tag)] for the PHONE section: the phone's name, then per camera the sizes and
@@ -856,7 +882,6 @@ class WebcamApp(tk.Tk):
             self.phone_info.pack(fill="x", padx=14, pady=(2, 0), after=self.connected_head)
         else:
             self.phone_info.pack_forget()
-        self.after_idle(self._fit_about)
 
     def _show_phone_info(self):
         t = self.phone_info
@@ -1048,33 +1073,115 @@ class WebcamApp(tk.Tk):
         self._wake()
         self._paint()
 
-    def _fit_about(self):
-        """Show ABOUT only when the drawer has room for all of it; fade it in when it appears."""
-        d = self.drawer
-        others = [w for w in d.pack_slaves() if w is not self.about]
-        if not others or d.winfo_height() < 50:
-            return
-        bottom = max(w.winfo_y() + w.winfo_height() for w in others)    # end of SETTINGS
-        fits = d.winfo_height() - bottom >= self.about.winfo_reqheight() + 8
-        if fits == self._about_shown:
-            return
-        self._about_shown = fits
-        if not fits:
-            self.about.pack_forget()
-            return
-        for lab, _ in self._about_items:
-            lab.configure(fg=DRAWER_BG)
-        self.about.pack(fill="x", side="top")
-        self._fade_about(0)
+    # the drawer's list scrolls: the wheel glides it, the pill follows and can be dragged
+    def _drawer_span(self):
+        """(list height, drawer height, furthest scroll), px."""
+        content = self._drawer_body.winfo_reqheight()
+        view = self._drawer_view.winfo_height()
+        return content, view, max(0, content - view)
 
-    def _fade_about(self, step, steps=12):
-        if not self._about_shown:
+    def _drawer_fit(self):
+        """The list or the drawer changed height: keep the scroll in range, redraw the pill."""
+        most = self._drawer_span()[2]
+        self._drawer_to = min(self._drawer_to, most)
+        self._drawer_scroll(min(self._drawer_y, most))
+
+    def _drawer_scroll(self, y, settle=False):
+        """Scroll the list to y (px from its top). settle: no glide left to finish (a drag)."""
+        most = self._drawer_span()[2]
+        self._drawer_y = max(0.0, min(float(most), y))
+        if settle:
+            self._drawer_to = self._drawer_y
+        self._drawer_view.coords(self._drawer_item, 0, -round(self._drawer_y))
+        self._draw_pill()
+
+    def _drawer_wheel(self, e):
+        most = self._drawer_span()[2]
+        if most > 0:
+            self._drawer_to = max(0.0, min(float(most), self._drawer_to - e.delta / 120 * DRAWER_NOTCH))
+            if self._drawer_glide is None:
+                self._drawer_glide_step()
+        return "break"
+
+    def _drawer_glide_step(self):
+        """A third of the way to where the wheel sent it, every frame: quick, then soft at the end."""
+        gap = self._drawer_to - self._drawer_y
+        if abs(gap) < 0.5:
+            self._drawer_glide = None
+            self._drawer_scroll(self._drawer_to)
             return
-        t = (step + 1) / steps
-        for lab, fg in self._about_items:
-            lab.configure(fg=mix(DRAWER_BG, fg, t))
-        if step + 1 < steps:
-            self.after(30, lambda: self._fade_about(step + 1, steps))
+        self._drawer_glide = self.after(12, self._drawer_glide_step)
+        self._drawer_scroll(self._drawer_y + gap / 3)
+
+    def _stop_glide(self):
+        if self._drawer_glide is not None:
+            self.after_cancel(self._drawer_glide)
+            self._drawer_glide = None
+
+    def _draw_pill(self):
+        """The pill's length is the share of the list in view, its place the scroll. Lit while
+        pointed at, dragged or gliding. Hidden when the whole list fits."""
+        content, view, most = self._drawer_span()
+        p = self._pill
+        if most <= 0 or view < 4 * PILL_MIN:
+            if p.winfo_ismapped():
+                p.place_forget()
+            return
+        if not p.winfo_ismapped():
+            p.place(relx=1.0, x=0, y=0, anchor="ne", width=PILL_STRIP, relheight=1.0)
+        track = view - 2 * PILL_EDGE
+        h = max(PILL_MIN, round(track * view / content))
+        top = PILL_EDGE + round((track - h) * self._drawer_y / most)
+        self._pill_box = (top, h)
+        lit = self._pill_hot or self._pill_drag is not None or self._drawer_glide is not None
+        p.itemconfigure(self._pill_item, image=self._pill_image(h, PILL_LIT if lit else PILL_IDLE))
+        p.coords(self._pill_item, PILL_STRIP - PILL_EDGE - PILL_W, top)
+
+    def _pill_image(self, h, colour):
+        """A smooth pill (drawn 4x and scaled down) on the drawer's colour."""
+        if self._pill_key != (h, colour):
+            s = 4
+            img = Image.new("RGB", (PILL_W * s, h * s), DRAWER_BG)
+            ImageDraw.Draw(img).rounded_rectangle((0, 0, PILL_W * s - 1, h * s - 1), radius=PILL_W * s // 2,
+                                                  fill=colour)
+            self._pill_photo = ImageTk.PhotoImage(img.resize((PILL_W, h), Image.Resampling.LANCZOS))
+            self._pill_key = (h, colour)
+        return self._pill_photo
+
+    def _pill_hover(self, on):
+        self._pill_hot = on
+        self._draw_pill()
+
+    def _pill_press(self, e):
+        """On the pill: drag it. Elsewhere on its strip: it jumps there (centred on the pointer)."""
+        self._stop_glide()
+        top, h = self._pill_box
+        if not top <= e.y <= top + h:
+            self._drawer_scroll(self._pill_scroll(e.y - h / 2), settle=True)
+        self._pill_drag = (e.y, self._drawer_y)
+        self._draw_pill()
+
+    def _pill_move(self, e):
+        if self._pill_drag is not None:
+            y0, s0 = self._pill_drag
+            top0 = self._pill_top(s0)
+            self._drawer_scroll(self._pill_scroll(top0 + e.y - y0), settle=True)
+
+    def _pill_release(self, e):
+        self._pill_drag = None
+        self._draw_pill()
+
+    def _pill_top(self, scroll):
+        """Where the pill's top sits for a scroll."""
+        content, view, most = self._drawer_span()
+        h = self._pill_box[1]
+        return PILL_EDGE + (view - 2 * PILL_EDGE - h) * scroll / max(1, most)
+
+    def _pill_scroll(self, top):
+        """The scroll that puts the pill's top there."""
+        content, view, most = self._drawer_span()
+        room = max(1, view - 2 * PILL_EDGE - self._pill_box[1])
+        return (top - PILL_EDGE) / room * most
 
     def _slide(self, offset, opening):
         offset += -56 if opening else 56

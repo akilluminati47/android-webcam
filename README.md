@@ -91,6 +91,7 @@ Other phones show their own modes. **60 and 120 need good light**; in a dim room
 | Right-click a profile name | save, rename, delete |
 | MIRROR (bottom line) | mirror |
 | FOLLOW (bottom line) | keep people in frame (pan or zoom ends it) |
+| Wheel over MENU, or drag its pill | scroll the menu (when the window is too short for it) |
 | F / F11 | fullscreen |
 | 1-9 | profiles |
 | Esc | close a menu |
