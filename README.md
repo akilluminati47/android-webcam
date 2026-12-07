@@ -58,7 +58,8 @@ Windows 10/11, 64-bit. Phone: Android 10 or newer.
 
 Pick **uAndroid Camera** (u for unofficial) in any app. OBS: add a **Video Capture Device**.
 
-- The size and fps on the bottom line are offered first. No black bars.
+- The size and fps on the bottom line are offered first, then 1920x1080, 1280x720 and 640x480. No black bars.
+- An app that asks for another shape gets a crop: a 4:3 picture read at 16:9 keeps its lower part (MENU > SETTINGS > Lower crop for 16:9 apps; untick for the middle). With the overlay showing, the window dims what that app doesn't get.
 - Several apps at once: yes. Windows shares one stream; the first app picks the size.
 - Changed the size? Reopen the camera in the app (OBS: Properties > OK).
 - Had an older version? Re-add the camera in OBS.
@@ -107,7 +108,7 @@ Other phones show their own modes. **60 and 120 need good light**; in a dim room
 | Tap the profile name | switch profile |
 | Hold a profile name | save, rename, delete |
 
-MENU > SETTINGS: start with Windows, start in tray, close to tray, resize window to aspect ratio (no black bars at all), phone app auto-close, phone app auto-start, phone light on while shaded.
+MENU > SETTINGS: start with Windows, start in tray, close to tray, resize window to aspect ratio (no black bars at all), phone app auto-close, phone app auto-start, phone light on while shaded, lower crop for 16:9 apps.
 The window always keeps the picture's shape, with black bars above and below for the overlay text (never at the sides).
 
 ## Run from source

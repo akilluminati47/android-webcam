@@ -560,9 +560,18 @@ def share_images(docs):
                     append_images=frames[:-1])
 
 
-def app_version():
+def app_version(name="VERSION"):
     with open(os.path.join(HERE, "android_webcam.py"), encoding="utf-8") as f:
-        return re.search(r'^VERSION = "([\d.]+)"', f.read(), re.M).group(1)
+        return re.search(rf'^{name} = "([\d.]+)"', f.read(), re.M).group(1)
+
+
+def version_words(sep):
+    """What the page and the Discord card say about the versions: one for everything, or the
+    phone app's own when a release left it as it was. sep follows "Version X"."""
+    version, phone = app_version(), app_version("PHONE_VERSION")
+    if phone == version:
+        return f"Version {version}{sep}the same in the Windows app, the phone app and the setup."
+    return f"Version {version}{sep}the Windows app and the setup. Phone app {phone}."
 
 
 # Discord's bullets are the page's "What it is" facts, word for word, minus these (the user's pick)
@@ -601,7 +610,7 @@ def discord_embed(docs):
             button("Website", site),
             button("Source", "https://gitlab.com/akilluminati247/uandroid-webcam"),
             button("guns.lol", "https://guns.lol/akilluminati47")]},
-        {"type": 10, "content": f"Version {app_version()}. Same in the Windows app, phone app and setup."},
+        {"type": 10, "content": version_words(": ")},
     ]}}
     text = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     if len(text.encode("utf-8")) > 3000:
@@ -617,16 +626,16 @@ def discord_embed(docs):
 
 
 def sync_version(docs):
-    """The page says the same version as the app, the phone app and the setup."""
+    """The page says the version of the app and the setup (and the phone app's, see version_words)."""
     version = app_version()
-    for name, pattern in (("index.html", r'("softwareVersion": ")[\d.]+(")'),
-                          ("index.html", r'(<p class="ver">Version )[\d.]+(:)'),
-                          ("demo.js", r"(This installs version )[\d.]+(\.)"),
-                          ("demo.js", r"(uAndroid Webcam )[\d.]+( is installed)")):
+    for name, pattern, value in (("index.html", r'("softwareVersion": ")[\d.]+(")', version),
+                                 ("index.html", r'(<p class="ver">)Version [^<]*(</p>)', version_words(": ")),
+                                 ("demo.js", r"(This installs version )[\d.]+(\.)", version),
+                                 ("demo.js", r"(uAndroid Webcam )[\d.]+( is installed)", version)):
         path = os.path.join(docs, name)
         with open(path, encoding="utf-8", newline="") as f:
             text = f.read()
-        new, n = re.subn(pattern, lambda m: m.group(1) + version + m.group(2), text)
+        new, n = re.subn(pattern, lambda m: m.group(1) + value + m.group(2), text)
         if n != 1:
             raise SystemExit(f"make_site: version spot not found in docs/{name}: {pattern}")
         if new != text:

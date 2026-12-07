@@ -21,7 +21,7 @@ import time
 import webbrowser
 from ctypes import wintypes
 
-from PIL import Image, ImageTk
+from PIL import Image, ImageDraw, ImageTk
 
 import tkinter as tk
 import tkinter.font as tkfont
@@ -50,7 +50,10 @@ except Exception:
     follow = None
 
 APP = "uAndroid Webcam"
-VERSION = "1.4.1"           # the one version: the app, the phone app and the setup (both build scripts read it)
+VERSION = "1.4.2"           # the app and the setup (build_windows.py and make_site.py read it)
+# the phone app this release carries (prebuilt/android-webcam.apk; android/build.py reads it): it moves
+# with VERSION when the phone app changes, and stays when only the PC app did
+PHONE_VERSION = "1.4.1"
 # RES holds bundled assets; DATA the user's profiles and settings: %LOCALAPPDATA%\uAndroid Webcam
 # for the installed app (updates and uninstalls leave it alone), next to the script from source.
 FROZEN = getattr(sys, "frozen", False)
@@ -590,6 +593,11 @@ class WebcamApp(tk.Tk):
         self.phone_light = tk.BooleanVar(value=self.settings.get("phone_light", True))
         # MENU > SETTINGS > "Resize window to aspect ratio": no black bars at all (off: bars above and below)
         self.fit_strict = tk.BooleanVar(value=self.settings.get("fit_strict", False))
+        # MENU > SETTINGS > "Lower crop for 16:9 apps": an app that reads a taller canvas (4:3) at
+        # 16:9 gets its lower part (off: the middle). _crop_low is the copy other threads read.
+        self.crop_low = tk.BooleanVar(value=self.settings.get("crop_low", True))
+        self._crop_low = self.crop_low.get()
+        self._reader = None         # (w, h) the apps reading the Windows camera share, or None
         self.profile_name = tk.StringVar(value="default")
 
         self.profile = "default"
@@ -778,6 +786,7 @@ class WebcamApp(tk.Tk):
         check("Phone app auto-close", self.phone_autoclose, self._phone_options_changed)
         check("Phone app auto-start", self.autostart, self._save_settings)
         check("Phone light on while shaded", self.phone_light, self._phone_options_changed)
+        check("Lower crop for 16:9 apps", self.crop_low, self._crop_low_changed)
 
         # ABOUT folds away when the window is too short for it, and fades back in when there is room
         a = self.about = tk.Frame(d, bg=DRAWER_BG)
@@ -1718,9 +1727,23 @@ class WebcamApp(tk.Tk):
         return media.window(w, h, self._size[0], self._size[1], self.zoom)
 
     def _view_box(self, w, h, aspect=None):
-        """The canvas window (x, y, w, h) in an upright w*h source, moved by the pan."""
+        """The canvas window (x, y, w, h) in an upright w*h source, moved by the pan; with aspect,
+        the part an app of that shape gets (see _crop_keep)."""
         z, px, py = self._view_now(w, h)
-        return media.crop_box(w, h, self._size[0], self._size[1], z, px, py, aspect)
+        return media.crop_box(w, h, self._size[0], self._size[1], z, px, py, aspect, self._crop_keep())
+
+    def _crop_keep(self):
+        """Where an app that reads the canvas at a wider shape (a 4:3 canvas at 16:9) is cut:
+        the lower crop, else the middle. While FOLLOW frames the view, faces stay on its eye
+        line (the cut at that fraction leaves them at the same height). Any thread."""
+        if self.follow and self._follow is not None:
+            return follow.EYE_LINE
+        return 1.0 if self._crop_low else 0.5
+
+    def _crop_low_changed(self):
+        self._crop_low = self.crop_low.get()
+        self._save_settings()
+        self._shown = None                      # the preview's mark moves with it
 
     # ================= keys =================
     def _bind_keys(self):
@@ -1846,6 +1869,7 @@ class WebcamApp(tk.Tk):
                                        "phone_autoclose": self.phone_autoclose.get(),
                                        "phone_light": self.phone_light.get(),
                                        "fit_strict": self.fit_strict.get(),
+                                       "crop_low": self.crop_low.get(),
                                        "last_profile": self.profile,
                                        "mirror": self.mirror, "follow": self.follow})
         except Exception:
@@ -1963,7 +1987,7 @@ class WebcamApp(tk.Tk):
             self._phone = link
             self._fmt_seq = -1
             self._jumps = (0, [])
-            if (link.hello.get("version") != VERSION) != self._phone_outdated:
+            if (link.hello.get("version") != PHONE_VERSION) != self._phone_outdated:
                 self._phone_outdated = not self._phone_outdated
                 self._out_reopen = True         # the top line says it
             self.capabilities["phone"] = {"model": link.hello.get("model", ""), "name": link.hello.get("name", ""),
@@ -2105,6 +2129,7 @@ class WebcamApp(tk.Tk):
 
     def _close_out(self):
         out, self.out = self.out, None
+        self._reader = None
         if out is not None:
             try:
                 out[1].close()
@@ -2208,6 +2233,7 @@ class WebcamApp(tk.Tk):
             try:
                 if kind == "windows":
                     stream = cam.target()           # None while no app has the camera open
+                    self._reader = stream[:2] if stream is not None else None
                     if stream is not None:
                         cam.write(stream, self._picture(renderers, src, stream[:2], stream[2], stills))
                 else:
@@ -2324,7 +2350,8 @@ class WebcamApp(tk.Tk):
             H_pic = H
         s = self._scale = min(W / cw, H_pic / ch)
         iw, ih = max(2, int(cw * s)) & ~1, max(2, int(ch * s)) & ~1
-        key = (seq if line is None else line, iw, ih, self._hud_on, self.zoom, self.pan_x, self.pan_y, self.mirror)
+        key = (seq if line is None else line, iw, ih, self._hud_on, self.zoom, self.pan_x, self.pan_y, self.mirror,
+               self._reader, self._crop_keep())
         if key == self._shown:
             return
         self._shown = key
@@ -2339,10 +2366,19 @@ class WebcamApp(tk.Tk):
         if img is None:
             img = self._splash.image((iw, ih), line or "starting").copy()
         if self._hud_on:
-            # dim the strips under the overlay text so it stays readable
+            # dim the strips under the overlay text so it stays readable, and the part of the
+            # picture the apps reading the camera at another shape do not get (one dim for both)
             y0 = (H - ih) // 2
-            for box in ((0, 0, iw, TOP_H - y0), (0, ih - (BAR_H - y0), iw, ih)):
-                if box[3] > box[1]:
+            boxes = [b for b in ((0, 0, iw, TOP_H - y0), (0, ih - (BAR_H - y0), iw, ih)) if b[3] > b[1]]
+            cut = self._cut_boxes(iw, ih) if line is None else []
+            if cut:
+                mask = Image.new("L", (iw, ih))
+                draw = ImageDraw.Draw(mask)
+                for b in boxes + cut:
+                    draw.rectangle((b[0], b[1], b[2] - 1, b[3] - 1), fill=255)
+                img.paste(img.point(lambda v: v >> 1), None, mask)
+            else:
+                for box in boxes:
                     img.paste(img.crop(box).point(lambda v: v >> 1), box)
         if self._photo is not None and (self._photo.width(), self._photo.height()) == (iw, ih):
             self._photo.paste(img)          # cheaper than a new photo every frame
@@ -2352,6 +2388,18 @@ class WebcamApp(tk.Tk):
         if self._hud_on and self.zoom > 1.0:
             self.canvas.itemconfigure("map", state="normal")
             self._layout()
+
+    def _cut_boxes(self, iw, ih):
+        """While the apps reading the Windows camera share another shape than the canvas (a 4:3
+        canvas read at 16:9): the parts of an iw*ih preview of the canvas they do not get."""
+        reader = self._reader
+        cw, ch = self._size
+        if reader is None or abs(reader[0] / reader[1] - cw / ch) < 0.01:
+            return []
+        x0, y0, x1, y1 = media.kept(cw, ch, reader[0] / reader[1], self._crop_keep())
+        X0, Y0, X1, Y1 = round(x0 * iw), round(y0 * ih), round(x1 * iw), round(y1 * ih)
+        boxes = ((0, 0, iw, Y0), (0, Y1, iw, ih), (0, Y0, X0, Y1), (X1, Y0, iw, Y1))
+        return [b for b in boxes if b[2] > b[0] and b[3] > b[1]]
 
     # ================= live taskbar thumbnail =================
     def _thumb_mode(self, e=None):

@@ -34,9 +34,10 @@ def window(src_w, src_h, canvas_w, canvas_h, zoom):
     return bw / zoom, bh / zoom
 
 
-def crop_box(src_w, src_h, canvas_w, canvas_h, zoom, pan_x, pan_y, aspect=None):
+def crop_box(src_w, src_h, canvas_w, canvas_h, zoom, pan_x, pan_y, aspect=None, keep=0.5):
     """The canvas window (x, y, w, h) in the upright source, moved by the pan (source pixels).
-    aspect: crop it further to that shape, centred (an app that asked for another shape)."""
+    aspect: crop it further to that shape, for an app that asked for another shape (a 4:3
+    canvas read at 16:9). The sides come off evenly; top and bottom as kept() says."""
     fw, fh = window(src_w, src_h, canvas_w, canvas_h, zoom)
     cw, ch = max(2, min(src_w, round(fw))), max(2, min(src_h, round(fh)))
     x = max(0, min(src_w - cw, src_w / 2 - pan_x - cw / 2))
@@ -47,8 +48,19 @@ def crop_box(src_w, src_h, canvas_w, canvas_h, zoom, pan_x, pan_y, aspect=None):
             x, cw = x + (cw - nw) / 2, nw
         else:
             nh = max(2, round(cw / aspect))
-            y, ch = y + (ch - nh) / 2, nh
+            y, ch = y + (ch - nh) * keep, nh
     return int(x) & ~1, int(y) & ~1, cw & ~1, ch & ~1
+
+
+def kept(canvas_w, canvas_h, aspect, keep=0.5):
+    """The part of the canvas an app of another shape gets, as fractions (x0, y0, x1, y1).
+    keep places a shorter crop: 1 keeps the bottom (the lower crop), 0.5 the middle, 0 the top."""
+    a = canvas_w / canvas_h
+    if a > aspect:
+        k = aspect / a
+        return (1 - k) / 2, 0.0, (1 + k) / 2, 1.0
+    k = a / aspect
+    return 0.0, (1 - k) * keep, 1.0, (1 - k) * keep + k
 
 
 def upright(w, h, rot):

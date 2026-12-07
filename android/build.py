@@ -21,8 +21,8 @@ OUT = os.path.join(HERE, "build")
 APK = os.path.join(OUT, "android-webcam.apk")
 PACKAGE = "io.github.akilluminati47.androidwebcam"
 MIN_SDK, TARGET_SDK = 29, 34
-with open(os.path.join(ROOT, "android_webcam.py"), encoding="utf-8") as _f:     # the PC app's VERSION
-    VERSION_NAME = re.search(r'^VERSION = "([\d.]+)"', _f.read(), re.M).group(1)
+with open(os.path.join(ROOT, "android_webcam.py"), encoding="utf-8") as _f:     # the PC app's PHONE_VERSION
+    VERSION_NAME = re.search(r'^PHONE_VERSION = "([\d.]+)"', _f.read(), re.M).group(1)
 # Android's whole-number version, growing with it: 1.2.3 -> 10203
 VERSION_CODE = sum(int(p) * 100 ** (2 - i) for i, p in enumerate((VERSION_NAME.split(".") + ["0", "0"])[:3]))
 EXE = ".exe" if os.name == "nt" else ""
