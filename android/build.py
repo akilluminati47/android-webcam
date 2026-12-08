@@ -50,7 +50,10 @@ def find_sdk():
 
 
 def find_jdk():
-    candidates = [os.environ.get("JAVA_HOME"),
+    # a plain JDK unpacked next to the SDK (%LOCALAPPDATA%\Android\jdk\jdk-17...), newest first
+    unpacked = sorted(glob.glob(os.path.join(os.environ.get("LOCALAPPDATA", ""), "Android", "jdk", "jdk-*")),
+                      key=lambda p: [int(n) for n in re.findall(r"\d+", os.path.basename(p))], reverse=True)
+    candidates = [os.environ.get("JAVA_HOME"), *unpacked,
                   r"C:\Program Files\Android\Android Studio\jbr",
                   "/Applications/Android Studio.app/Contents/jbr/Contents/Home",
                   os.path.expanduser("~/android-studio/jbr")]
