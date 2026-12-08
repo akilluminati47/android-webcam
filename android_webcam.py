@@ -268,6 +268,8 @@ def _tray_user32():
         u.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
         u.SetWindowPos.argtypes = [wintypes.HWND, ctypes.c_ssize_t, ctypes.c_int, ctypes.c_int, ctypes.c_int,
                                    ctypes.c_int, wintypes.UINT]
+        u.DefWindowProcW.restype = ctypes.c_ssize_t
+        u.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
         _TRAY_U32 = u
     return _TRAY_U32
 
@@ -298,6 +300,23 @@ def _menu_on_top(u, menu):
         # HWND_TOPMOST; SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOOWNERZORDER
 
 
+class _TrayHandlers(dict):
+    """pystray's window answers 0 to every message it has no handler for, never DefWindowProc.
+    While that window owns the open menu, the rest go to DefWindowProc: Windows draws and sizes
+    the menu's items through its owner (otherwise a dark menu is a blank box, 1.4.4 and 1.4.5)."""
+
+    def __init__(self, icon, handlers):
+        super().__init__(handlers)
+        self._icon = icon
+
+    def get(self, msg, default=None):
+        handler = dict.get(self, msg)
+        if handler is not None or not self._icon._menu_open:
+            return default if handler is None else handler
+        hwnd = self._icon._hwnd
+        return lambda wparam, lparam: _tray_user32().DefWindowProcW(hwnd, msg, wparam, lparam)
+
+
 def tray_icon_class():
     """pystray's Win32 icon with a right-click menu that stays above the taskbar (pystray as it
     is on any other backend, or if its internals ever change)."""
@@ -309,6 +328,8 @@ def tray_icon_class():
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
             self._menu_window = None        # the menu's own window while it is open
+            self._menu_open = False
+            self._message_handlers = _TrayHandlers(self, self._message_handlers)
             self._message_handlers[_WM_ENTERIDLE] = self._on_enter_idle
             self._message_handlers[_WM_TIMER] = self._on_timer
 
@@ -323,10 +344,12 @@ def tray_icon_class():
             u.GetCursorPos(ctypes.byref(pt))
             _to_front(u, owner)
             u.SetTimer(owner, _MENU_TIMER, 50, None)
+            self._menu_open = True
             try:
                 chosen = u.TrackPopupMenuEx(hmenu, _TPM_RIGHTALIGN | _TPM_BOTTOMALIGN | _TPM_RETURNCMD,
                                             pt.x, pt.y, owner, None)
             finally:
+                self._menu_open = False
                 u.KillTimer(owner, _MENU_TIMER)
                 self._menu_window = None
             u.PostMessageW(owner, 0, 0, 0)      # WM_NULL: else the next menu can open and close at once
