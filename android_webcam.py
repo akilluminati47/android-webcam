@@ -50,7 +50,7 @@ except Exception:
     follow = None
 
 APP = "uAndroid Webcam"
-VERSION = "1.4.3"           # the app and the setup (build_windows.py and make_site.py read it)
+VERSION = "1.4.4"           # the app and the setup (build_windows.py and make_site.py read it)
 # the phone app this release carries (prebuilt/android-webcam.apk; android/build.py reads it): it moves
 # with VERSION when the phone app changes, and stays when only the PC app did
 PHONE_VERSION = "1.4.1"
@@ -231,6 +231,117 @@ def tray_image():
         return ico.convert("RGBA")
     except Exception:
         return Image.new("RGBA", (want, want), (255, 255, 255, 255))
+
+
+# ---------- the tray icon's menu ----------
+# pystray (pystray/_win32.py) opens the menu at the click, so on the taskbar its lower part (Quit)
+# lies over the taskbar. Both are always-on-top windows and whichever came forward last is drawn
+# above: when the taskbar did, Quit was tucked under it. TrayIcon opens the menu at the click all
+# the same, like the other tray icons' menus, from the window it really brings to the front, and
+# puts the menu back above the taskbar for as long as it is open.
+_TPM_RIGHTALIGN, _TPM_BOTTOMALIGN, _TPM_RETURNCMD = 0x0008, 0x0020, 0x0100
+_WM_TIMER, _WM_ENTERIDLE, _MSGF_MENU = 0x0113, 0x0121, 2
+_MENU_TIMER = 0x7A11        # while the menu is open: check it is still on top every 50 ms
+_TRAY_U32 = None
+
+
+def _tray_user32():
+    """user32 of the tray's own, so its argtypes don't touch ctypes.windll's."""
+    global _TRAY_U32
+    if _TRAY_U32 is None:
+        u = ctypes.WinDLL("user32", use_last_error=True)
+        u.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+        u.GetForegroundWindow.restype = wintypes.HWND
+        u.SetForegroundWindow.argtypes = [wintypes.HWND]
+        u.GetWindowThreadProcessId.restype = wintypes.DWORD
+        u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.c_void_p]
+        u.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
+        u.TrackPopupMenuEx.argtypes = [wintypes.HMENU, wintypes.UINT, ctypes.c_int, ctypes.c_int, wintypes.HWND,
+                                       ctypes.c_void_p]
+        u.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+        u.SetTimer.restype = ctypes.c_size_t
+        u.SetTimer.argtypes = [wintypes.HWND, ctypes.c_size_t, wintypes.UINT, ctypes.c_void_p]
+        u.KillTimer.argtypes = [wintypes.HWND, ctypes.c_size_t]
+        u.IsWindow.argtypes = [wintypes.HWND]
+        u.GetWindow.restype = wintypes.HWND
+        u.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
+        u.SetWindowPos.argtypes = [wintypes.HWND, ctypes.c_ssize_t, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                   ctypes.c_int, wintypes.UINT]
+        _TRAY_U32 = u
+    return _TRAY_U32
+
+
+def _to_front(u, hwnd):
+    """Make hwnd the foreground window, as TrackPopupMenuEx needs of a tray menu's owner. The tray
+    click lets the icon's app come forward, but that can arrive late (another app was in front):
+    then borrow the window in front's right to (the taskbar's), just for the call."""
+    if u.GetForegroundWindow() == hwnd:
+        return
+    u.SetForegroundWindow(hwnd)
+    front = u.GetForegroundWindow()
+    if front == hwnd:
+        return
+    theirs = u.GetWindowThreadProcessId(front, None) if front else 0
+    mine = ctypes.windll.kernel32.GetCurrentThreadId()
+    if theirs and theirs != mine and u.AttachThreadInput(mine, theirs, True):
+        try:
+            u.SetForegroundWindow(hwnd)
+        finally:
+            u.AttachThreadInput(mine, theirs, False)
+
+
+def _menu_on_top(u, menu):
+    """The open menu back above the taskbar (and anything else) if something came over it."""
+    if u.IsWindow(menu) and u.GetWindow(menu, 3):       # GW_HWNDPREV: a window is above it
+        u.SetWindowPos(menu, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200)
+        # HWND_TOPMOST; SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOOWNERZORDER
+
+
+def tray_icon_class():
+    """pystray's Win32 icon with a right-click menu that stays above the taskbar (pystray as it
+    is on any other backend, or if its internals ever change)."""
+    base = pystray.Icon
+    if not all(hasattr(base, a) for a in ("_on_notify", "_create_menu", "_create_window")):
+        return base
+
+    class TrayIcon(base):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self._menu_window = None        # the menu's own window while it is open
+            self._message_handlers[_WM_ENTERIDLE] = self._on_enter_idle
+            self._message_handlers[_WM_TIMER] = self._on_timer
+
+        def _on_notify(self, wparam, lparam):
+            handle = getattr(self, "_menu_handle", None)
+            owner = getattr(self, "_hwnd", None)        # our messages come here: the menu's owner
+            if not (handle and owner and lparam == 0x0205):          # WM_RBUTTONUP
+                return super()._on_notify(wparam, lparam)
+            u = _tray_user32()
+            hmenu, callbacks = handle
+            pt = wintypes.POINT()
+            u.GetCursorPos(ctypes.byref(pt))
+            _to_front(u, owner)
+            u.SetTimer(owner, _MENU_TIMER, 50, None)
+            try:
+                chosen = u.TrackPopupMenuEx(hmenu, _TPM_RIGHTALIGN | _TPM_BOTTOMALIGN | _TPM_RETURNCMD,
+                                            pt.x, pt.y, owner, None)
+            finally:
+                u.KillTimer(owner, _MENU_TIMER)
+                self._menu_window = None
+            u.PostMessageW(owner, 0, 0, 0)      # WM_NULL: else the next menu can open and close at once
+            if chosen > 0:
+                callbacks[chosen - 1](self)
+
+        def _on_enter_idle(self, wparam, lparam):
+            if wparam == _MSGF_MENU and lparam:     # the menu is up: lparam is its window
+                self._menu_window = lparam
+                _menu_on_top(_tray_user32(), lparam)
+
+        def _on_timer(self, wparam, lparam):
+            if wparam == _MENU_TIMER and self._menu_window:
+                _menu_on_top(_tray_user32(), self._menu_window)
+
+    return TrayIcon
 
 
 def launch_command():
@@ -2738,7 +2849,7 @@ class WebcamApp(tk.Tk):
             image = tray_image()
             menu = pystray.Menu(pystray.MenuItem(f"Show {APP}", lambda: self._tray_say("show"), default=True),
                                 pystray.MenuItem("Quit", lambda: self._tray_say("quit")))
-            self._tray = pystray.Icon(RUN_NAME, image, APP, menu)
+            self._tray = tray_icon_class()(RUN_NAME, image, APP, menu)
             self._tray.run_detached()
         self.withdraw()
         self.after(200, self._tray_poll)
