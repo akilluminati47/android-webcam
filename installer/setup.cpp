@@ -497,7 +497,7 @@ static void RegisterUninstall(const std::wstring& dir, DWORD kb)
     std::wstring un = L"\"" + dir + L"\\uninstall.exe\" /uninstall";
     SetString(k, L"DisplayName", APP);
     SetString(k, L"DisplayVersion", APP_VERSION);
-    SetString(k, L"Publisher", L"akilluminati47");
+    SetString(k, L"Publisher", L"AK & Co.");
     SetString(k, L"DisplayIcon", dir + L"\\" + EXE + L",0");
     SetString(k, L"InstallLocation", dir);
     SetString(k, L"UninstallString", un);

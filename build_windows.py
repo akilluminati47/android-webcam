@@ -42,7 +42,7 @@ VERSION_INFO = """VSVersionInfo(
   ffi=FixedFileInfo(filevers=({v}, 0, 0), prodvers=({v}, 0, 0), mask=0x3f, flags=0x0, OS=0x40004,
                     fileType=0x1, subtype=0x0, date=(0, 0)),
   kids=[StringFileInfo([StringTable('040904B0', [
-          StringStruct('CompanyName', 'akilluminati47'),
+          StringStruct('CompanyName', 'AK & Co.'),
           StringStruct('FileDescription', '{name}'),
           StringStruct('FileVersion', '{ver}'),
           StringStruct('InternalName', '{name}'),
@@ -64,7 +64,7 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "CompanyName", "akilluminati47"
+      VALUE "CompanyName", "AK & Co."
       VALUE "FileDescription", "{name} Setup"
       VALUE "FileVersion", "{ver}"
       VALUE "ProductName", "{name}"

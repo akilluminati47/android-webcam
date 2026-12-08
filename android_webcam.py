@@ -50,7 +50,7 @@ except Exception:
     follow = None
 
 APP = "uAndroid Webcam"
-VERSION = "1.4.4"           # the app and the setup (build_windows.py and make_site.py read it)
+VERSION = "1.4.5"           # the app and the setup (build_windows.py and make_site.py read it)
 # the phone app this release carries (prebuilt/android-webcam.apk; android/build.py reads it): it moves
 # with VERSION when the phone app changes, and stays when only the PC app did
 PHONE_VERSION = "1.4.1"
@@ -120,7 +120,8 @@ ABOUT = [
     ("key", "F  fullscreen"),
     ("key", "1-9  profiles"),
     ("key", "Esc  close a menu"),
-    ("link", "uandroid-webcam.pages.dev - you can tell everybody."),
+    ("link", "uandroid-webcam.pages.dev"),
+    ("link", "links.akilluminati47.pages.dev"),
 ]
 UNSAVED = "unsaved"         # profile label after deleting the current profile
 
@@ -929,16 +930,16 @@ class WebcamApp(tk.Tk):
 
         about_label("ABOUT", INK, (FONT_TITLE, -16), pady=(12, 3))
         styles = {"lead": (INK, (FONT_UI, 10), (0, 3)), "body": ("#8a8a8a", (FONT_UI, 9), (0, 3)),
-                  "key": (GREEN, (FONT_UI, 9), (0, 0)), "link": (BLUE, (FONT_UI, 9), (4, 0))}
+                  "key": (GREEN, (FONT_UI, 9), (0, 0)), "link": (BLUE, (FONT_UI, 9), (0, 0))}
         last = None
         for kind, text in ABOUT:
             fg, font, pady = styles[kind]
-            if kind == "key" and last != "key":
+            if kind in ("key", "link") and last != kind:
                 pady = (4, 0)
             lab = about_label(text.format(camera=CAMERA, version=VERSION), fg, font, pady)
-            if kind == "link":
+            if kind == "link":      # each opens its own address
                 lab.configure(cursor="hand2")
-                lab.bind("<Button-1>", lambda e: webbrowser.open(SITE_URL))
+                lab.bind("<Button-1>", lambda e, url=f"https://{text}/": webbrowser.open(url))
             last = kind
         d.bind("<Configure>", lambda e: self._drawer_fit())
         view.bind("<Configure>", lambda e: self._drawer_fit())

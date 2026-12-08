@@ -148,4 +148,4 @@ Code: MIT, see [LICENSE](LICENSE).
 
 Android is a trademark of Google LLC. Not made by or affiliated with Google.
 
-Made by [akilluminati47](https://guns.lol/akilluminati47).
+Made by [AK & Co.](https://guns.lol/akilluminati47).
