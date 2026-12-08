@@ -174,6 +174,11 @@ def install(apk=APK):
         raise PhoneError("no APK yet - run: python android/build.py")
     serial = pick_device()
     rc, out = adb(["install", "-r", apk], serial, timeout=180)
+    if "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in out:
+        # the phone app on the phone has another signing key (1.4.1 and before: the old PC's):
+        # Android won't update it in place, so it goes and the new one goes on (its settings reset)
+        adb(["uninstall", PACKAGE], serial, timeout=60)
+        rc, out = adb(["install", apk], serial, timeout=180)
     if rc != 0 or "Success" not in out:
         raise PhoneError("install failed: " + (out.splitlines()[-1] if out else f"adb exit {rc}"))
     adb(["shell", "pm", "grant", PACKAGE, "android.permission.CAMERA"], serial)

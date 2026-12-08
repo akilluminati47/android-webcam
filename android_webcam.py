@@ -53,7 +53,7 @@ APP = "uAndroid Webcam"
 VERSION = "1.4.5"           # the app and the setup (build_windows.py and make_site.py read it)
 # the phone app this release carries (prebuilt/android-webcam.apk; android/build.py reads it): it moves
 # with VERSION when the phone app changes, and stays when only the PC app did
-PHONE_VERSION = "1.4.1"
+PHONE_VERSION = "1.4.5"
 # RES holds bundled assets; DATA the user's profiles and settings: %LOCALAPPDATA%\uAndroid Webcam
 # for the installed app (updates and uninstalls leave it alone), next to the script from source.
 FROZEN = getattr(sys, "frozen", False)
