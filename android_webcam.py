@@ -50,7 +50,7 @@ except Exception:
     follow = None
 
 APP = "uAndroid Webcam"
-VERSION = "1.4.5"           # the app and the setup (build_windows.py and make_site.py read it)
+VERSION = "1.4.6"           # the app and the setup (build_windows.py and make_site.py read it)
 # the phone app this release carries (prebuilt/android-webcam.apk; android/build.py reads it): it moves
 # with VERSION when the phone app changes, and stays when only the PC app did
 PHONE_VERSION = "1.4.5"
@@ -239,10 +239,15 @@ def tray_image():
 # lies over the taskbar. Both are always-on-top windows and whichever came forward last is drawn
 # above: when the taskbar did, Quit was tucked under it. TrayIcon opens the menu at the click all
 # the same, like the other tray icons' menus, from the window it really brings to the front, and
-# puts the menu back above the taskbar for as long as it is open.
+# puts the menu back above the taskbar for as long as it is open. Over a fullscreen game the
+# taskbar can come back over the menu again and again, or sit where no app's window can go above
+# it: then (only then) the menu moves up to rest on the taskbar's edge, so Quit is never hidden.
 _TPM_RIGHTALIGN, _TPM_BOTTOMALIGN, _TPM_RETURNCMD = 0x0008, 0x0020, 0x0100
 _WM_TIMER, _WM_ENTERIDLE, _MSGF_MENU = 0x0113, 0x0121, 2
-_MENU_TIMER = 0x7A11        # while the menu is open: check it is still on top every 50 ms
+_MENU_TIMER = 0x7A11        # while the menu is open: check it is still on top every 15 ms
+_MENU_TICK_MS = 15
+_TASKBARS = ("Shell_TrayWnd", "Shell_SecondaryTrayWnd")
+_TASKBAR_FIGHTS = 4         # times the taskbar came back over the menu within half a second: move it
 _TRAY_U32 = None
 
 
@@ -270,6 +275,11 @@ def _tray_user32():
                                    ctypes.c_int, wintypes.UINT]
         u.DefWindowProcW.restype = ctypes.c_ssize_t
         u.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+        u.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+        u.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+        u.IsWindowVisible.argtypes = [wintypes.HWND]
+        u.FindWindowExW.restype = wintypes.HWND
+        u.FindWindowExW.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR]
         _TRAY_U32 = u
     return _TRAY_U32
 
@@ -298,6 +308,54 @@ def _menu_on_top(u, menu):
     if u.IsWindow(menu) and u.GetWindow(menu, 3):       # GW_HWNDPREV: a window is above it
         u.SetWindowPos(menu, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200)
         # HWND_TOPMOST; SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOOWNERZORDER
+
+
+def _rect(u, hwnd):
+    r = wintypes.RECT()
+    return r if u.GetWindowRect(hwnd, ctypes.byref(r)) else None
+
+
+def _taskbar_over(u, menu):
+    """The rect of a taskbar that is above the menu in z-order and covers part of it, else None."""
+    mr = _rect(u, menu)
+    if mr is None:
+        return None
+    name = ctypes.create_unicode_buffer(32)
+    h = u.GetWindow(menu, 3)                            # GW_HWNDPREV, up to the top
+    for _ in range(4096):                               # few windows: the menu is topmost
+        if not h:
+            break
+        if u.IsWindowVisible(h) and u.GetClassNameW(h, name, 32) and name.value in _TASKBARS:
+            tr = _rect(u, h)
+            if tr and tr.left < mr.right and tr.right > mr.left and tr.top < mr.bottom and tr.bottom > mr.top:
+                return tr
+        h = u.GetWindow(h, 3)
+    return None
+
+
+def _menu_off_taskbar(u, menu, bar):
+    """The menu moved to rest on the taskbar's edge, out from under it (same size, same items)."""
+    mr = _rect(u, menu)
+    if mr is None:
+        return
+    x, y = mr.left, mr.top
+    if bar.right - bar.left >= bar.bottom - bar.top:    # along the bottom (or top) of the screen
+        y = bar.top - (mr.bottom - mr.top) if bar.top + bar.bottom >= mr.top + mr.bottom else bar.bottom
+    else:                                               # along a side
+        x = bar.left - (mr.right - mr.left) if bar.left + bar.right >= mr.left + mr.right else bar.right
+    u.SetWindowPos(menu, 0, x, y, 0, 0, 0x0001 | 0x0004 | 0x0010 | 0x0200)
+    # SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER
+
+
+def _own_menu_window(u):
+    """This thread's open menu window, for when no WM_ENTERIDLE named it."""
+    me = ctypes.windll.kernel32.GetCurrentThreadId()
+    h = u.FindWindowExW(None, None, "#32768", None)
+    while h:
+        if u.IsWindowVisible(h) and u.GetWindowThreadProcessId(h, None) == me:
+            return h
+        h = u.FindWindowExW(None, h, "#32768", None)
+    return None
 
 
 class _TrayHandlers(dict):
@@ -329,6 +387,7 @@ def tray_icon_class():
             super().__init__(*args, **kwargs)
             self._menu_window = None        # the menu's own window while it is open
             self._menu_open = False
+            self._menu_fights = []          # when the taskbar came over the open menu (last 0.5 s)
             self._message_handlers = _TrayHandlers(self, self._message_handlers)
             self._message_handlers[_WM_ENTERIDLE] = self._on_enter_idle
             self._message_handlers[_WM_TIMER] = self._on_timer
@@ -343,7 +402,8 @@ def tray_icon_class():
             pt = wintypes.POINT()
             u.GetCursorPos(ctypes.byref(pt))
             _to_front(u, owner)
-            u.SetTimer(owner, _MENU_TIMER, 50, None)
+            self._menu_fights = []
+            u.SetTimer(owner, _MENU_TIMER, _MENU_TICK_MS, None)
             self._menu_open = True
             try:
                 chosen = u.TrackPopupMenuEx(hmenu, _TPM_RIGHTALIGN | _TPM_BOTTOMALIGN | _TPM_RETURNCMD,
@@ -359,11 +419,32 @@ def tray_icon_class():
         def _on_enter_idle(self, wparam, lparam):
             if wparam == _MSGF_MENU and lparam:     # the menu is up: lparam is its window
                 self._menu_window = lparam
-                _menu_on_top(_tray_user32(), lparam)
+                self._keep_menu_up(lparam)
 
         def _on_timer(self, wparam, lparam):
-            if wparam == _MENU_TIMER and self._menu_window:
-                _menu_on_top(_tray_user32(), self._menu_window)
+            if wparam != _MENU_TIMER or not self._menu_open:
+                return
+            u = _tray_user32()
+            if not self._menu_window:               # no WM_ENTERIDLE (yet): find the menu itself
+                self._menu_window = _own_menu_window(u)
+            if self._menu_window:
+                self._keep_menu_up(self._menu_window)
+
+        def _keep_menu_up(self, menu):
+            """The menu above everything; out from under the taskbar if the taskbar keeps coming
+            back over it, or can't be put under it."""
+            u = _tray_user32()
+            if not u.IsWindow(menu):
+                return
+            covered = _taskbar_over(u, menu)
+            _menu_on_top(u, menu)
+            if covered is None:
+                return
+            now = time.monotonic()
+            self._menu_fights = [t for t in self._menu_fights if now - t < 0.5] + [now]
+            still = _taskbar_over(u, menu)
+            if still is not None or len(self._menu_fights) >= _TASKBAR_FIGHTS:
+                _menu_off_taskbar(u, menu, still or covered)
 
     return TrayIcon
 
