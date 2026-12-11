@@ -609,7 +609,7 @@ def discord_embed(docs):
             button("Phone app", site + "download/android-webcam.apk"),
             button("Website", site),
             button("Source", "https://gitlab.com/akilluminati247/uandroid-webcam"),
-            button("guns.lol", "https://guns.lol/akilluminati47")]},
+            button("Links", "https://links.akilluminati47.pages.dev")]},
         {"type": 10, "content": version_words(": ")},
     ]}}
     text = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
